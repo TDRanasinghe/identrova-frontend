@@ -1,89 +1,608 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Identrova</title>
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Identrova — Identity & Footprint Intelligence</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
 <style>
-:root{color-scheme:light dark;--bg:#f3f6f8;--card:#fff;--ink:#12232e;--line:#c9d5dd;--act:#0b6e75}
-@media(prefers-color-scheme:dark){:root{--bg:#0e1a22;--card:#152631;--ink:#e6eef2;--line:#2c4452;--act:#4fc3c9}}
-body{margin:0 auto;max-width:760px;padding:16px;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,sans-serif}
-section{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px;margin:16px 0;overflow-wrap:anywhere}
-input,select,button,textarea{font:inherit;padding:8px;margin:4px 0;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);max-width:100%}
-button{border-color:var(--act);cursor:pointer}img{border-radius:50%}[hidden]{display:none!important}
-.opts{margin:8px 0;padding:10px;border:1px dashed var(--line);border-radius:6px;font-size:14px}
-.opts label{display:block;margin:6px 0}
-@media print{section:not(#resultBox),header{display:none}}
-</style></head><body>
-<header><h1>Identrova</h1><p id="tag"></p><select id="lang" aria-label="Language"><option value="en">English</option><option value="si">සිංහල</option><option value="ta">தமிழ்</option></select></header>
-<p id="msg" role="status"></p>
-<section id="auth"><h2>Sign in</h2><input id="email" type="email" placeholder="Email"> <input id="pw" type="password" placeholder="Password">
-<p><button id="in">Sign in</button> <button id="up">Create account</button> <button id="link">Email me a sign-in link</button> <button id="google">Continue with Google</button></p></section>
-<div id="app" hidden>
-<section><h2>Checks</h2><p id="who"></p>
-<select id="tool"><option value="email">My own email exposure</option><option value="password">Password exposure</option><option value="safety">Email domain safety</option><option value="username">Username</option><option value="domain">Domain DNS</option><option value="ssl">SSL certificate</option><option value="whois">WHOIS</option><option value="ip">IP address</option></select>
-<input id="target" placeholder="Value to check" hidden>
-<div id="lookupOpts" class="opts">
-  <label id="breachWrap"><input id="optBreaches" type="checkbox" checked> Include data breaches</label>
-  <label>Timeout (ms): <input id="optTimeout" type="number" min="100" max="120000" step="500" value="10000" style="width:110px"></label>
-  <label>Include modules (comma-separated, optional): <input id="optInclude" placeholder="e.g. github,gitlab"></label>
-  <label>Exclude modules (comma-separated, optional): <input id="optExclude" placeholder="e.g. reddit"></label>
+:root{
+  --bg:#0b1118;--surface:#111a24;--surface2:#172331;--border:#223346;
+  --text:#e8f0f7;--muted:#8aa0b5;--accent:#22d3ee;--accent2:#06b6d4;
+  --good:#10b981;--warn:#f59e0b;--bad:#ef4444;--shadow:0 12px 32px rgba(0,0,0,.35);
+}
+[data-theme="light"]{
+  --bg:#f4f7fa;--surface:#ffffff;--surface2:#eef3f7;--border:#d4dfe9;
+  --text:#10202e;--muted:#52697d;--accent:#0891b2;--accent2:#0e7490;
+  --good:#059669;--warn:#d97706;--bad:#dc2626;--shadow:0 8px 24px rgba(16,32,46,.08);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;min-height:100vh}
+a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+button,input,select,textarea{font:inherit;color:var(--text);background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:10px 12px}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(34,211,238,.18)}
+button{cursor:pointer;font-weight:600;transition:.15s ease}
+button:hover{border-color:var(--accent);transform:translateY(-1px)}
+.btn-primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#042028;border:none}
+.btn-danger{border-color:var(--bad);color:var(--bad);background:transparent}
+.btn-ghost{background:transparent;border:1px solid var(--border)}
+[hidden]{display:none!important}
+
+.brand{display:flex;align-items:center;gap:10px}
+.brand-logo{height:38px;width:auto;max-width:170px;object-fit:contain;border-radius:8px;display:block}
+.brand-logo-lg{height:54px;width:auto;max-width:220px;object-fit:contain;border-radius:10px;display:block}
+
+.shell{display:grid;grid-template-columns:250px 1fr;min-height:100vh}
+.sidebar{background:var(--surface);border-right:1px solid var(--border);padding:20px 16px;display:flex;flex-direction:column;gap:14px;position:sticky;top:0;height:100vh}
+.nav{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.nav button{text-align:left;background:transparent;border:1px solid transparent;color:var(--muted);padding:10px 12px;border-radius:10px;display:flex;align-items:center;gap:10px}
+.nav button.active,.nav button:hover{background:var(--surface2);color:var(--text);border-color:var(--border)}
+.side-foot{margin-top:auto;display:flex;flex-direction:column;gap:8px;font-size:13px;color:var(--muted)}
+.main{padding:24px;max-width:1100px;width:100%;margin:0 auto}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px;flex-wrap:wrap}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;background:var(--surface2);border:1px solid var(--border);font-size:12px;color:var(--muted)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:20px;box-shadow:var(--shadow);margin-bottom:18px}
+.card h2,.card h3{margin:0 0 12px}
+.grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+
+.auth-wrap{max-width:440px;margin:6vh auto;padding:16px}
+.auth-wrap .card{padding:28px}
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+.field label{font-size:13px;color:var(--muted);font-weight:600}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+
+.opts{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:14px;margin:14px 0}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.chip{padding:6px 12px;border-radius:999px;border:1px solid var(--border);background:var(--surface);font-size:13px;cursor:pointer;color:var(--muted);user-select:none}
+.chip.on{border-color:var(--accent);background:rgba(34,211,238,.15);color:var(--text)}
+.chip.off{border-color:var(--bad);background:rgba(239,68,68,.12);color:var(--bad);text-decoration:line-through}
+.toggle{display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:14px}
+.slider-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:10px}
+input[type=range]{flex:1;min-width:160px;accent-color:var(--accent)}
+
+.gauge-box{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+.stat{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:14px}
+.stat .k{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.stat .v{font-size:22px;font-weight:800;margin-top:4px}
+.profile-card{display:flex;gap:12px;align-items:center;background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:12px}
+.bar-bg{height:10px;border-radius:999px;background:var(--surface2);border:1px solid var(--border);overflow:hidden;margin:8px 0}
+.bar-fill{height:100%;background:linear-gradient(90deg,var(--good),var(--accent));transition:width .4s ease}
+.msg{padding:10px 14px;border-radius:10px;background:rgba(34,211,238,.12);border:1px solid var(--accent);margin-bottom:14px;font-size:14px}
+.msg.err{background:rgba(239,68,68,.12);border-color:var(--bad);color:var(--bad)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:10px;border-bottom:1px solid var(--border)}
+th{color:var(--muted);font-size:12px;text-transform:uppercase}
+
+@media(max-width:860px){
+  .shell{grid-template-columns:1fr}
+  .sidebar{position:static;height:auto;border-right:none;border-bottom:1px solid var(--border)}
+  .nav{flex-direction:row;flex-wrap:wrap}
+  .grid-2,.grid-3{grid-template-columns:1fr}
+}
+@media print{
+  .sidebar,.topbar,#scanCard,.no-print{display:none!important}
+  .shell{display:block}.card{box-shadow:none;border:1px solid #ccc}
+}
+</style>
+</head>
+<body>
+
+<div id="authScreen" class="auth-wrap">
+  <div class="card">
+    <div class="row" style="justify-content:space-between;margin-bottom:16px">
+      <div class="brand"><img class="theme-logo brand-logo-lg" alt="Identrova logo" src="logo-dark.jpg"></div>
+      <button id="authThemeBtn" class="btn-ghost" type="button" title="Toggle theme">☀️ / 🌙</button>
+    </div>
+    <p id="authTag" style="color:var(--muted);margin:0 0 16px">Check your own exposure and fix it.</p>
+    <div id="authMsg" class="msg" hidden></div>
+    <div class="field"><label>Email</label><input id="email" type="email" placeholder="you@example.com"></div>
+    <div class="field"><label>Password</label><input id="pw" type="password" placeholder="••••••••"></div>
+    <div class="row" style="margin-top:14px">
+      <button id="btnIn" class="btn-primary" style="flex:1">Sign in</button>
+      <button id="btnUp" style="flex:1">Create account</button>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <button id="btnLink" class="btn-ghost" style="flex:1">Email link</button>
+      <button id="btnGoogle" class="btn-ghost" style="flex:1">Google</button>
+    </div>
+    <hr style="border:none;border-top:1px solid var(--border);margin:18px 0">
+    <button id="btnDemo" class="btn-ghost" style="width:100%">Explore in Live Demo Mode (no backend needed)</button>
+  </div>
 </div>
-<button id="run">Run check</button></section>
-<section id="resultBox"><h2>Result</h2><div id="result">Run a check to see results.</div><button onclick="print()">Save as PDF</button></section>
-<section><h2>History</h2><button id="hist">Show history</button> <button id="clear">Delete history</button><div id="history"></div></section>
-<section><h2>Support</h2><input id="subject" placeholder="Subject"><br><textarea id="body" placeholder="Message"></textarea><br><button id="send">Send ticket</button> <button id="mine">Show my tickets</button><div id="tickets"></div></section>
-<section id="admin" hidden><h2>Admin</h2><button id="load">Load users, tickets and payments</button><div id="adminOut"></div></section>
-<p><button id="out">Sign out</button> <button id="del">Delete my account</button></p></div>
-<footer><p>We check only the email you sign in with. Passwords never leave your browser. Breach data from XposedOrNot. Lookups are saved to your history until you delete them.</p></footer>
+
+<div id="appShell" class="shell" hidden>
+  <aside class="sidebar">
+    <div class="brand"><img class="theme-logo brand-logo" alt="Identrova logo" src="logo-dark.jpg"></div>
+    <div class="nav">
+      <button data-tab="scan" class="active">🔍 Scanner</button>
+      <button data-tab="history">🕘 History</button>
+      <button data-tab="support">🎫 Support</button>
+      <button data-tab="admin" id="navAdmin" hidden>🛡️ Admin</button>
+    </div>
+    <div class="side-foot">
+      <div id="whoBadge" class="pill">—</div>
+      <select id="lang" aria-label="Language">
+        <option value="en">English</option>
+        <option value="si">සිංහල</option>
+        <option value="ta">தமிழ்</option>
+      </select>
+      <button id="themeBtn" class="btn-ghost" type="button">Toggle Light / Dark</button>
+      <button id="btnOut" class="btn-ghost" type="button">Sign out</button>
+      <button id="btnDel" class="btn-danger" type="button">Delete account</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <div>
+        <h1 style="margin:0;font-size:24px" id="pageTitle">Identity &amp; Footprint Scanner</h1>
+        <p id="tag" style="margin:2px 0 0;color:var(--muted);font-size:14px">Check your own exposure and fix it.</p>
+      </div>
+      <span id="modeBadge" class="pill">Ready</span>
+    </div>
+
+    <div id="msg" class="msg" role="status" hidden></div>
+
+    <section id="tab-scan">
+      <div id="scanCard" class="card">
+        <div class="row">
+          <select id="tool" style="min-width:210px">
+            <option value="email">My own email exposure</option>
+            <option value="username">Username lookup</option>
+            <option value="password">Password exposure (local SHA-1)</option>
+            <option value="safety">Email domain safety</option>
+            <option value="domain">Domain DNS</option>
+            <option value="ssl">SSL certificate</option>
+            <option value="whois">WHOIS / RDAP</option>
+            <option value="ip">IP geolocation</option>
+          </select>
+          <input id="target" placeholder="Enter value to check…" style="flex:1;min-width:200px" hidden>
+          <button id="btnRun" class="btn-primary">Run scan</button>
+        </div>
+
+        <div id="lookupOpts" class="opts">
+          <div class="row" style="justify-content:space-between">
+            <label id="breachWrap" class="toggle">
+              <input id="optBreaches" type="checkbox" checked> Include data breaches
+            </label>
+            <span class="pill" id="timeoutBadge">Timeout: 10000 ms</span>
+          </div>
+          <div class="slider-row">
+            <span style="font-size:13px;color:var(--muted)">Timeout (ms)</span>
+            <input id="optTimeout" type="range" min="100" max="60000" step="500" value="10000">
+            <input id="optTimeoutNum" type="number" min="100" max="120000" step="500" value="10000" style="width:105px">
+          </div>
+          <div style="margin-top:12px">
+            <div style="font-size:13px;color:var(--muted)">Modules (click to cycle: <b>Include</b> → <b>Exclude</b> → <b>Default</b>)</div>
+            <div id="moduleChips" class="chips"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="resultCard" class="card">
+        <div class="row" style="justify-content:space-between;margin-bottom:12px">
+          <h2 style="margin:0">Scan Report</h2>
+          <button class="btn-ghost no-print" onclick="window.print()">Save as PDF</button>
+        </div>
+        <div id="result">Run a check above to view your exposure score, platform graph, and module coverage.</div>
+      </div>
+    </section>
+
+    <section id="tab-history" hidden>
+      <div class="card">
+        <div class="row" style="justify-content:space-between;margin-bottom:12px">
+          <h2 style="margin:0">Scan History</h2>
+          <div class="row">
+            <button id="btnHist" class="btn-ghost">Refresh</button>
+            <button id="btnClear" class="btn-danger">Delete history</button>
+          </div>
+        </div>
+        <div id="historyOut">No scans loaded yet.</div>
+      </div>
+    </section>
+
+    <section id="tab-support" hidden>
+      <div class="grid-2">
+        <div class="card">
+          <h2>New Support Ticket</h2>
+          <div class="field"><label>Subject</label><input id="subject" placeholder="Issue summary"></div>
+          <div class="field"><label>Message</label><textarea id="body" rows="4" placeholder="Describe what happened…"></textarea></div>
+          <button id="btnSend" class="btn-primary">Send ticket</button>
+        </div>
+        <div class="card">
+          <div class="row" style="justify-content:space-between;margin-bottom:12px">
+            <h2 style="margin:0">My Tickets</h2>
+            <button id="btnMine" class="btn-ghost">Refresh</button>
+          </div>
+          <div id="ticketsOut">Click Refresh to load tickets.</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-admin" hidden>
+      <div class="card">
+        <div class="row" style="justify-content:space-between;margin-bottom:12px">
+          <h2 style="margin:0">Admin Console</h2>
+          <button id="btnLoadAdmin" class="btn-primary">Load overview</button>
+        </div>
+        <div id="adminOut">Load users, tickets, and payments to manage upgrades.</div>
+      </div>
+    </section>
+  </main>
+</div>
+
 <script>
-const API="https://identrova-backend.onrender.com";
-const sb=supabase.createClient("YOUR_SUPABASE_URL","sb_publishable_LLrbsIncvbFYvTcsEObyEw_pQbgFhDZ");
-const T={en:["Check your own exposure and fix it.","Change reused passwords.","Turn on two-factor login.","Watch for phishing messages."],
-si:["ඔබේ නිරාවරණය පරීක්ෂා කර නිවැරදි කරන්න.","නැවත භාවිත කළ මුරපද වෙනස් කරන්න.","ද්වි-සාධක පිවිසුම සක්‍රිය කරන්න.","වංචනික පණිවිඩ ගැන විමසිලිමත් වන්න."],
-ta:["உங்கள் வெளிப்பாட்டைச் சரிபார்த்து சரிசெய்யுங்கள்.","மீண்டும் பயன்படுத்திய கடவுச்சொற்களை மாற்றுங்கள்.","இரு-காரணி உள்நுழைவை இயக்குங்கள்.","மோசடிச் செய்திகளில் கவனமாக இருங்கள்."]};
-const $=i=>document.getElementById(i),say=t=>$("msg").textContent=t;
-const el=(tag,text,parent)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;parent.append(e);return e};
-const parseList=s=>s.split(",").map(x=>x.trim()).filter(Boolean);
-async function api(path,method="GET",body){const{data}=await sb.auth.getSession();
-const r=await fetch(API+path,{method,headers:{Authorization:"Bearer "+data.session?.access_token,"Content-Type":"application/json"},body:body&&JSON.stringify(body)});
-const j=await r.json().catch(()=>({}));if(!r.ok)throw Error(typeof j.detail=="string"?j.detail:"Request failed.");return j}
-function show(v,box){if(v===null||typeof v!="object"){const s=String(v??"None");if(s.startsWith("https://")){const a=el("a",s,box);a.href=s;a.target="_blank";a.rel="noopener"}else el("span",s,box);return}
-const list=el("ul",null,box);for(const[k,x]of Object.entries(v)){const li=el("li",Array.isArray(v)?null:k.replace(/_/g," ")+": ",list);show(x,li)}}
-const on=(id,fn)=>$(id).onclick=async()=>{say("");try{await fn()}catch(e){say(e.message)}};
-const ok=r=>{if(r.error)throw r.error},creds=()=>({email:$("email").value.trim(),password:$("pw").value}),redirect=location.origin+location.pathname;
-on("in",async()=>ok(await sb.auth.signInWithPassword(creds())));
-on("up",async()=>{ok(await sb.auth.signUp({...creds(),options:{emailRedirectTo:redirect}}));say("Check your inbox to confirm your email.")});
-on("link",async()=>{ok(await sb.auth.signInWithOtp({email:creds().email,options:{emailRedirectTo:redirect}}));say("Sign-in link sent.")});
-on("google",async()=>ok(await sb.auth.signInWithOAuth({provider:"google",options:{redirectTo:redirect}})));
-on("out",()=>sb.auth.signOut());
-$("tool").onchange=()=>{const t=$("tool").value;$("target").hidden=t=="email";$("target").type=t=="password"?"password":"text";$("target").value="";
-$("lookupOpts").hidden=!(t=="email"||t=="username");$("breachWrap").hidden=t!="email";$("optTimeout").value=t=="username"?15000:10000};
-async function pwned(p){const h=[...new Uint8Array(await crypto.subtle.digest("SHA-1",new TextEncoder().encode(p)))].map(b=>b.toString(16).padStart(2,"0")).join("").toUpperCase();
-const r=await fetch("https://api.pwnedpasswords.com/range/"+h.slice(0,5));if(!r.ok)throw Error("Password check failed. Try again.");
-const line=(await r.text()).split("\n").find(l=>l.startsWith(h.slice(5)+":"));return{times_seen_in_breaches:line?Number(line.split(":")[1]):0}}
-on("run",async()=>{const t=$("tool").value,v=$("target").value,box=$("result");box.textContent="Checking…";
-try{const payload={target:v};
-if(t=="email"||t=="username"){const to=Number($("optTimeout").value);if(to)payload.timeout_ms=to;
-const inc=parseList($("optInclude").value),exc=parseList($("optExclude").value);
-if(inc.length)payload.include_modules=inc;if(exc.length)payload.exclude_modules=exc;
-if(t=="email")payload.include_data_breaches=$("optBreaches").checked;}
-const r=t=="password"?await pwned(v):await api("/api/check/"+t,"POST",payload);box.textContent="";
-if(t!="email")return show(r,box);
-el("h3",r.email+": exposure "+r.exposure_score+"/100",box);el("p",r.reason,box);
-const g=r.gravatar;if(g){el("h3","Public Gravatar profile",box);if(g.avatar_url){const i=el("img",null,box);i.src=g.avatar_url;i.alt="Profile photo";i.width=80}
-show({name:g.display_name,about:g.description,profile:g.profile_url,linked_accounts:(g.verified_accounts||[]).map(a=>a.url)},box)}
-if(r.validator){el("h3","Domain & mail safety",box);show(r.validator,box)}
-el("h3","Breaches",box);show(r.breaches,box);
-if(r.completeness){el("h3","Scan details",box);show(r.completeness,box)}
-el("h3","Fix it",box);show(T[$("lang").value].slice(1),box)}
-catch(e){box.textContent="";throw e}});
-on("hist",async()=>{$("history").textContent="";show(await api("/api/history"),$("history"))});
-on("clear",async()=>{await api("/api/history","DELETE");$("history").textContent="History deleted."});
-on("send",async()=>{await api("/api/tickets","POST",{subject:$("subject").value,message:$("body").value});say("Ticket sent.")});
-on("mine",async()=>{$("tickets").textContent="";show(await api("/api/tickets"),$("tickets"))});
-let armed=false;on("del",async()=>{if(!armed){armed=true;return say("Press Delete again to remove your account and history.")}await api("/api/account","DELETE");await sb.auth.signOut()});
-on("load",async()=>{const d=await api("/api/admin"),box=$("adminOut");box.textContent="";
-for(const u of d.users){const p=el("p",u.email+" ("+u.plan+") ",box);if(u.plan!="pro"){const ref=el("input",null,p);ref.placeholder="Bank reference";el("button","Approve Pro",p).onclick=()=>api("/api/admin/approve","POST",{user_id:u.id,reference_no:ref.value}).then(()=>say("Upgraded.")).catch(e=>say(e.message))}}
-for(const t of d.tickets){const p=el("p",t.subject+": "+t.message+" ",box);const a=el("input",null,p);a.placeholder="Reply";el("button","Send reply",p).onclick=()=>api("/api/admin/tickets/"+t.id,"POST",{reply:a.value}).then(()=>say("Reply saved.")).catch(e=>say(e.message))}
-el("h3","Payments",box);show(d.payments,box)});
-const lang=()=>$("tag").textContent=T[$("lang").value][0];$("lang").onchange=lang;lang();
-sb.auth.onAuthStateChange((_,s)=>setTimeout(async()=>{$("auth").hidden=!!s;$("app").hidden=!s;$("result").textContent="Run a check to see results.";$("history").textContent=$("tickets").textContent=$("adminOut").textContent="";
-if(!s)return;try{const m=await api("/api/me");$("who").textContent=m.email+" ("+m.plan+" plan)";$("admin").hidden=m.role!="admin"}catch(e){say(e.message)}}));
-</script></body></html>
+const API = "https://identrova-backend.onrender.com";
+const SUPABASE_URL = "https://akvczwvjsvzvbedfwvrr.supabase.co";
+const SUPABASE_KEY = "sb_publishable_LLrbsIncvbFYvTcsEObyEw_pQbgFhDZ";
+const sb = (window.supabase && SUPABASE_URL.startsWith("http"))
+  ? supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+  : null;
+
+const T = {
+  en: ["Check your own exposure and fix it.", "Change reused passwords.", "Turn on two-factor login.", "Watch for phishing messages."],
+  si: ["ඔබේ නිරාවරණය පරීක්ෂා කර නිවැරදි කරන්න.", "නැවත භාවිත කළ මුරපද වෙනස් කරන්න.", "ද්වි-සාධක පිවිසුම සක්‍රිය කරන්න.", "වංචනික පණිවිඩ ගැන විමසිලිමත් වන්න."],
+  ta: ["உங்கள் வெளிப்பாட்டைச் சரிபார்த்து சரிசெய்யுங்கள்.", "மீண்டும் பயன்படுத்திய கடவுச்சொற்களை மாற்றுங்கள்.", "இரு-காரணி உள்நுழைவை இயக்குங்கள்.", "மோசடிச் செய்திகளில் கவனமாக இருங்கள்."]
+};
+
+const MODULES = {
+  email: ["domain_dns", "breaches", "gravatar"],
+  username: ["github", "gitlab", "hackernews", "reddit"]
+};
+const chipState = {};
+
+let demoMode = false;
+let demoHistory = [
+  { module: "email", target: "demo@identrova.com", created_at: new Date().toISOString() },
+  { module: "username", target: "octocat", created_at: new Date(Date.now() - 3600000).toISOString() }
+];
+let demoTickets = [
+  { id: 1, subject: "Pro upgrade receipt", message: "Transferred LKR 3000 via ComBank.", status: "open", admin_reply: null }
+];
+let demoUsers = [
+  { id: "u-1", email: "demo@identrova.com", plan: "free", role: "admin" },
+  { id: "u-2", email: "analyst@example.com", plan: "pro", role: "user" }
+];
+let demoPayments = [
+  { user_id: "u-2", amount_lkr: 3000, reference_no: "CB-2026-0891", status: "paid" }
+];
+
+const $ = id => document.getElementById(id);
+const el = (tag, text, parent, cls) => {
+  const e = document.createElement(tag);
+  if (text != null) e.textContent = text;
+  if (cls) e.className = cls;
+  if (parent) parent.append(e);
+  return e;
+};
+function say(text, isErr = false) {
+  const m = demoMode ? $("msg") : ($("authScreen").hidden ? $("msg") : $("authMsg"));
+  m.textContent = text;
+  m.className = "msg" + (isErr ? " err" : "");
+  m.hidden = !text;
+}
+
+function applyTheme(t) {
+  document.documentElement.setAttribute("data-theme", t);
+  localStorage.setItem("identrova_theme", t);
+  const src = t === "light" ? "logo-light.jpg" : "logo-dark.jpg";
+  document.querySelectorAll("img.theme-logo").forEach(img => { img.src = src; });
+}
+const savedTheme = localStorage.getItem("identrova_theme") || "dark";
+applyTheme(savedTheme);
+$("themeBtn").onclick = $("authThemeBtn").onclick = () => {
+  applyTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark");
+};
+
+function applyLang() {
+  const l = $("lang").value;
+  $("tag").textContent = T[l][0];
+  $("authTag").textContent = T[l][0];
+}
+$("lang").onchange = applyLang;
+applyLang();
+
+document.querySelectorAll(".nav button[data-tab]").forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll(".nav button[data-tab]").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    ["scan", "history", "support", "admin"].forEach(t => $("tab-" + t).hidden = t !== btn.dataset.tab);
+    $("pageTitle").textContent = btn.textContent.replace(/^[^A-Za-z]+/, "");
+  };
+});
+
+function setTimeoutVal(v) {
+  const n = Math.max(100, Math.min(120000, Number(v) || 10000));
+  $("optTimeout").value = Math.min(60000, n);
+  $("optTimeoutNum").value = n;
+  $("timeoutBadge").textContent = `Timeout: ${n} ms`;
+}
+$("optTimeout").oninput = e => setTimeoutVal(e.target.value);
+$("optTimeoutNum").oninput = e => setTimeoutVal(e.target.value);
+
+function renderChips(tool) {
+  const box = $("moduleChips");
+  box.textContent = "";
+  const list = MODULES[tool] || [];
+  list.forEach(name => {
+    if (!chipState[name]) chipState[name] = "default";
+    const c = el("button", name, box, "chip" + (chipState[name] === "include" ? " on" : chipState[name] === "exclude" ? " off" : ""));
+    c.type = "button";
+    c.onclick = () => {
+      const cur = chipState[name];
+      chipState[name] = cur === "default" ? "include" : cur === "include" ? "exclude" : "default";
+      renderChips(tool);
+    };
+  });
+}
+
+$("tool").onchange = () => {
+  const t = $("tool").value;
+  $("target").hidden = t === "email";
+  $("target").type = t === "password" ? "password" : "text";
+  $("target").value = "";
+  const isLookup = t === "email" || t === "username";
+  $("lookupOpts").hidden = !isLookup;
+  $("breachWrap").hidden = t !== "email";
+  if (isLookup) {
+    setTimeoutVal(t === "username" ? 15000 : 10000);
+    Object.keys(chipState).forEach(k => delete chipState[k]);
+    renderChips(t);
+  }
+};
+renderChips("email");
+
+async function api(path, method = "GET", body) {
+  if (!sb) throw Error("Supabase client is not initialized.");
+  const { data } = await sb.auth.getSession();
+  const r = await fetch(API + path, {
+    method,
+    headers: { Authorization: "Bearer " + data.session?.access_token, "Content-Type": "application/json" },
+    body: body ? JSON.stringify(body) : undefined
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw Error(typeof j.detail === "string" ? j.detail : "Request failed.");
+  return j;
+}
+
+async function pwned(p) {
+  if (!p) throw Error("Enter a password to check.");
+  const h = [...new Uint8Array(await crypto.subtle.digest("SHA-1", new TextEncoder().encode(p)))]
+    .map(b => b.toString(16).padStart(2, "0")).join("").toUpperCase();
+  const r = await fetch("https://api.pwnedpasswords.com/range/" + h.slice(0, 5));
+  if (!r.ok) throw Error("Password check failed. Try again.");
+  const text = await r.text();
+  const line = text.split("\n").find(l => l.trim().startsWith(h.slice(5) + ":"));
+  return { times_seen_in_breaches: line ? Number(line.split(":")[1].trim()) : 0 };
+}
+
+function runDemo(tool, target, payload) {
+  const to = payload.timeout_ms || (tool === "username" ? 15000 : 10000);
+  const inc = payload.include_modules;
+  const exc = payload.exclude_modules;
+  if (inc && exc) throw Error("Use either include_modules or exclude_modules, not both.");
+
+  if (tool === "email") {
+    const avail = MODULES.email;
+    let active = inc ? avail.filter(m => inc.includes(m)) : exc ? avail.filter(m => !exc.includes(m)) : [...avail];
+    const skipped = [];
+    if (to < 5000 && active.includes("gravatar")) {
+      active = active.filter(m => m !== "gravatar");
+      skipped.push("gravatar (skipped: timeout_ms < 5000)");
+    }
+    const breaches = (payload.include_data_breaches && active.includes("breaches")) ? ["Adobe", "LinkedIn", "Canva"] : [];
+    if (!payload.include_data_breaches) skipped.push("breaches (disabled by option)");
+    const result = {
+      identifier: "demo@identrova.com",
+      email: "demo@identrova.com",
+      validator: active.includes("domain_dns") ? { domain: "identrova.com", mail_servers: ["10 mail.identrova.com"], spf: ["v=spf1 include:_spf.google.com ~all"], dmarc: ["v=DMARC1; p=quarantine"], disposable: false } : null,
+      breaches,
+      exposure_score: Math.min(100, breaches.length * 15),
+      reason: payload.include_data_breaches ? `Found in ${breaches.length} known breaches (15 points each, maximum 100).` : "Breach check was disabled for this lookup.",
+      gravatar: active.includes("gravatar") ? { display_name: "Identrova Demo", description: "Security researcher & OSINT tester", profile_url: "https://gravatar.com", avatar_url: "", verified_accounts: [{ url: "https://github.com/octocat" }] } : null,
+      completeness: { modules_run: active, modules_skipped: skipped, timeout_ms: to }
+    };
+    demoHistory.unshift({ module: tool, target: result.email, created_at: new Date().toISOString() });
+    return result;
+  }
+
+  if (tool === "username") {
+    const clean = (target || "octocat").trim().replace(/^@/, "");
+    const avail = MODULES.username;
+    const active = inc ? avail.filter(m => inc.includes(m)) : exc ? avail.filter(m => !exc.includes(m)) : [...avail];
+    const skipped = avail.filter(m => !active.includes(m)).map(m => `${m} (filtered)`);
+    const sample = {
+      github: { site: "GitHub", url: `https://github.com/${clean}`, name: clean, bio: "Public developer account" },
+      gitlab: { site: "GitLab", url: `https://gitlab.com/${clean}`, name: clean },
+      hackernews: { site: "Hacker News", url: `https://news.ycombinator.com/user?id=${clean}`, karma: 420 },
+      reddit: { site: "Reddit", url: `https://www.reddit.com/user/${clean}`, karma: 1380 }
+    };
+    const profiles = active.map(m => sample[m]).filter(Boolean);
+    demoHistory.unshift({ module: tool, target: clean, created_at: new Date().toISOString() });
+    return { identifier: clean, note: "Same username found. This does not prove it is the same person.", profiles, completeness: { modules_run: active, modules_skipped: skipped, timeout_ms: to } };
+  }
+
+  if (tool === "safety") return { domain: (target || "demo@example.com").split("@")[1] || "example.com", mail_servers: ["10 mx.example.com"], spf: ["v=spf1 ~all"], dmarc: ["v=DMARC1; p=none"], disposable: false };
+  if (tool === "domain") return { domain: target || "example.com", mail_servers: ["10 mx.example.com"], spf: ["v=spf1 ~all"], dmarc: ["v=DMARC1; p=reject"] };
+  if (tool === "ssl") return { domain: target || "example.com", tls: "TLSv1.3", expires: "Jun 12 2027 GMT", days_left: 169 };
+  if (tool === "whois") return { domain: target || "example.com", status: ["client transfer prohibited"], events: { registration: "1995-08-14", expiration: "2027-08-13" } };
+  return { query: target || "8.8.8.8", country: "United States", org: "Google LLC", isp: "Google" };
+}
+
+function renderGauge(score, container) {
+  const r = 46, circ = 2 * Math.PI * r, offset = circ - (score / 100) * circ;
+  const color = score >= 60 ? "var(--bad)" : score >= 30 ? "var(--warn)" : "var(--good)";
+  const wrap = el("div", null, container, "gauge-box");
+  wrap.innerHTML = `<svg width="116" height="116" viewBox="0 0 116 116">
+    <circle cx="58" cy="58" r="${r}" fill="none" stroke="var(--surface2)" stroke-width="12"/>
+    <circle cx="58" cy="58" r="${r}" fill="none" stroke="${color}" stroke-width="12"
+      stroke-dasharray="${circ}" stroke-dashoffset="${offset}" stroke-linecap="round"
+      transform="rotate(-90 58 58)"/>
+    <text x="58" y="64" text-anchor="middle" fill="var(--text)" font-size="22" font-weight="800">${score}</text>
+  </svg>`;
+  const info = el("div", null, wrap);
+  el("h3", "Exposure Score", info);
+  el("p", `Risk level: ${score >= 60 ? "High" : score >= 30 ? "Moderate" : "Low"} (${score}/100)`, info).style.color = "var(--muted)";
+}
+
+function renderCompleteness(comp, container) {
+  if (!comp) return;
+  const run = comp.modules_run || [], skip = comp.modules_skipped || [];
+  const total = run.length + skip.length || 1;
+  const pct = Math.round((run.length / total) * 100);
+  const box = el("div", null, container, "stat");
+  box.style.marginTop = "14px";
+  el("div", `Module Completeness — ${run.length}/${total} ran (${pct}%) · Timeout ${comp.timeout_ms}ms`, box, "k");
+  const bg = el("div", null, box, "bar-bg");
+  const fill = el("div", null, bg, "bar-fill");
+  fill.style.width = pct + "%";
+  const detail = el("div", null, box);
+  detail.style.fontSize = "13px";
+  el("span", "Ran: " + (run.join(", ") || "none") + "   ", detail);
+  if (skip.length) el("span", "Skipped: " + skip.join(", "), detail).style.color = "var(--warn)";
+}
+
+function showGeneric(v, box) {
+  if (v === null || typeof v !== "object") {
+    const s = String(v ?? "None");
+    if (s.startsWith("https://")) { const a = el("a", s, box); a.href = s; a.target = "_blank"; a.rel = "noopener"; }
+    else el("span", s, box);
+    return;
+  }
+  const ul = el("ul", null, box);
+  for (const [k, x] of Object.entries(v)) {
+    const li = el("li", Array.isArray(v) ? null : k.replace(/_/g, " ") + ": ", ul);
+    showGeneric(x, li);
+  }
+}
+
+$("btnRun").onclick = async () => {
+  say("");
+  const t = $("tool").value, v = $("target").value.trim(), box = $("result");
+  box.textContent = "Running scan…";
+  try {
+    const payload = { target: v };
+    if (t === "email" || t === "username") {
+      payload.timeout_ms = Number($("optTimeoutNum").value) || (t === "username" ? 15000 : 10000);
+      const inc = [], exc = [];
+      (MODULES[t] || []).forEach(m => {
+        if (chipState[m] === "include") inc.push(m);
+        if (chipState[m] === "exclude") exc.push(m);
+      });
+      if (inc.length) payload.include_modules = inc;
+      if (exc.length) payload.exclude_modules = exc;
+      if (t === "email") payload.include_data_breaches = $("optBreaches").checked;
+    }
+
+    const r = t === "password"
+      ? await pwned(v)
+      : demoMode
+        ? runDemo(t, v, payload)
+        : await api("/api/check/" + t, "POST", payload);
+
+    box.textContent = "";
+    if (t === "email") {
+      renderGauge(r.exposure_score, box);
+      el("p", r.reason, box);
+      if (r.breaches && r.breaches.length) {
+        const g = el("div", null, box, "grid-3");
+        r.breaches.forEach(b => {
+          const s = el("div", null, g, "stat");
+          el("div", "Breach Source", s, "k");
+          el("div", b, s, "v");
+        });
+      }
+      if (r.validator) {
+        const c = el("div", null, box, "stat");
+        c.style.marginTop = "14px";
+        el("div", "Domain & Mail Safety", c, "k");
+        showGeneric(r.validator, c);
+      }
+      renderCompleteness(r.completeness, box);
+    } else if (t === "username") {
+      el("p", r.note, box).style.color = "var(--muted)";
+      const g = el("div", null, box, "grid-2");
+      (r.profiles || []).forEach(p => {
+        const pc = el("div", null, g, "profile-card");
+        const info = el("div", null, pc);
+        el("div", p.site, info).style.fontWeight = "700";
+        const a = el("a", p.url, info); a.href = p.url; a.target = "_blank"; a.rel = "noopener";
+      });
+      renderCompleteness(r.completeness, box);
+    } else {
+      showGeneric(r, box);
+    }
+  } catch (e) {
+    box.textContent = "";
+    say(e.message, true);
+  }
+};
+
+function enterApp(email, plan, role, isDemo) {
+  demoMode = isDemo;
+  $("authScreen").hidden = true;
+  $("appShell").hidden = false;
+  $("whoBadge").textContent = `${email} (${plan})`;
+  $("modeBadge").textContent = isDemo ? "Live Demo Mode" : "Connected to API";
+  $("navAdmin").hidden = role !== "admin";
+}
+$("btnDemo").onclick = () => enterApp("demo@identrova.com", "free", "admin", true);
+$("btnIn").onclick = async () => { try { const r = await sb.auth.signInWithPassword({ email: $("email").value.trim(), password: $("pw").value }); if (r.error) throw r.error; } catch (e) { say(e.message, true); } };
+$("btnUp").onclick = async () => { try { const r = await sb.auth.signUp({ email: $("email").value.trim(), password: $("pw").value, options: { emailRedirectTo: location.origin + location.pathname } }); if (r.error) throw r.error; say("Check your inbox to confirm your email."); } catch (e) { say(e.message, true); } };
+$("btnLink").onclick = async () => { try { const r = await sb.auth.signInWithOtp({ email: $("email").value.trim(), options: { emailRedirectTo: location.origin + location.pathname } }); if (r.error) throw r.error; say("Sign-in link sent."); } catch (e) { say(e.message, true); } };
+$("btnGoogle").onclick = async () => { try { const r = await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin + location.pathname } }); if (r.error) throw r.error; } catch (e) { say(e.message, true); } };
+$("btnOut").onclick = async () => { if (!demoMode && sb) await sb.auth.signOut(); demoMode = false; $("appShell").hidden = true; $("authScreen").hidden = false; };
+let delArmed = false;
+$("btnDel").onclick = async () => {
+  if (!delArmed) { delArmed = true; return say("Click Delete account again to confirm removal.", true); }
+  if (!demoMode) await api("/api/account", "DELETE");
+  $("btnOut").click();
+};
+
+$("btnHist").onclick = async () => {
+  const rows = demoMode ? demoHistory : await api("/api/history");
+  const out = $("historyOut"); out.textContent = "";
+  const t = el("table", null, out);
+  t.innerHTML = "<tr><th>Module</th><th>Target</th><th>Date</th></tr>";
+  rows.forEach(r => {
+    const tr = el("tr", null, t);
+    el("td", r.module, tr); el("td", r.target, tr); el("td", new Date(r.created_at).toLocaleString(), tr);
+  });
+};
+$("btnClear").onclick = async () => {
+  if (demoMode) demoHistory = []; else await api("/api/history", "DELETE");
+  $("historyOut").textContent = "History deleted.";
+};
+$("btnSend").onclick = async () => {
+  const s = $("subject").value.trim(), m = $("body").value.trim();
+  if (!s || !m) return say("Enter subject and message.", true);
+  if (demoMode) demoTickets.unshift({ id: Date.now(), subject: s, message: m, status: "open", admin_reply: null });
+  else await api("/api/tickets", "POST", { subject: s, message: m });
+  $("subject").value = $("body").value = "";
+  say("Ticket sent.");
+};
+$("btnMine").onclick = async () => {
+  const rows = demoMode ? demoTickets : await api("/api/tickets");
+  $("ticketsOut").textContent = ""; showGeneric(rows, $("ticketsOut"));
+};
+$("btnLoadAdmin").onclick = async () => {
+  const d = demoMode ? { users: demoUsers, tickets: demoTickets, payments: demoPayments } : await api("/api/admin");
+  const out = $("adminOut"); out.textContent = "";
+  showGeneric(d, out);
+};
+
+if (sb) {
+  sb.auth.onAuthStateChange((_, s) => {
+    if (!s) return;
+    setTimeout(async () => {
+      try {
+        const m = await api("/api/me");
+        enterApp(m.email, m.plan, m.role, false);
+      } catch (e) { say(e.message, true); }
+    });
+  });
+}
+</script>
+</body>
+</html>
