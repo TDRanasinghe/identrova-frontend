@@ -3,82 +3,111 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Identrova — Identity & Footprint Intelligence</title>
+<title>Identrova — Identity & Exposure Intelligence</title>
+<meta name="description" content="Audit your own email exposure, public username footprint, domain DNS/DMARC, SSL certificates, WHOIS/RDAP, and IP intelligence.">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
 <style>
 :root{
-  --bg:#0b1118;--surface:#111a24;--surface2:#172331;--border:#223346;
-  --text:#e8f0f7;--muted:#8aa0b5;--accent:#22d3ee;--accent2:#06b6d4;
-  --good:#10b981;--warn:#f59e0b;--bad:#ef4444;--shadow:0 12px 32px rgba(0,0,0,.35);
+  --bg:#090e14;--surface:#0f1620;--surface2:#151e2b;--surface3:#1b2738;--border:#233145;
+  --text:#f0f4f8;--muted:#8899ad;--accent:#38bdf8;--accent2:#0284c7;
+  --good:#10b981;--warn:#f59e0b;--bad:#ef4444;
+  --shadow:0 16px 40px rgba(0,0,0,.45);
+  --radius:14px;
 }
 [data-theme="light"]{
-  --bg:#f4f7fa;--surface:#ffffff;--surface2:#eef3f7;--border:#d4dfe9;
-  --text:#10202e;--muted:#52697d;--accent:#0891b2;--accent2:#0e7490;
-  --good:#059669;--warn:#d97706;--bad:#dc2626;--shadow:0 8px 24px rgba(16,32,46,.08);
+  --bg:#f4f6f9;--surface:#ffffff;--surface2:#f0f3f7;--surface3:#e6ecf2;--border:#d8e1eb;
+  --text:#0f172a;--muted:#526071;--accent:#0284c7;--accent2:#0369a1;
+  --good:#059669;--warn:#d97706;--bad:#dc2626;
+  --shadow:0 10px 28px rgba(15,23,42,.08);
 }
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;min-height:100vh}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font:14.5px/1.55 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;min-height:100vh;-webkit-font-smoothing:antialiased}
 a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
-button,input,select,textarea{font:inherit;color:var(--text);background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:10px 12px}
-input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(34,211,238,.18)}
-button{cursor:pointer;font-weight:600;transition:.15s ease}
-button:hover{border-color:var(--accent);transform:translateY(-1px)}
-.btn-primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#042028;border:none}
-.btn-danger{border-color:var(--bad);color:var(--bad);background:transparent}
+button,input,select,textarea{font:inherit;color:var(--text);background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:10px 13px;transition:border-color .15s,background .15s,transform .12s,box-shadow .15s}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(56,189,248,.16)}
+button{cursor:pointer;font-weight:600}
+button:hover{border-color:var(--accent)}
+button:active{transform:translateY(1px)}
+.btn-primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#041522;border:none}
+.btn-primary:hover{filter:brightness(1.06)}
+.btn-danger{background:transparent;border-color:var(--bad);color:var(--bad)}
+.btn-danger:hover{background:rgba(239,68,68,.1)}
 .btn-ghost{background:transparent;border:1px solid var(--border)}
 [hidden]{display:none!important}
 
-.brand{display:flex;align-items:center;gap:10px}
-.brand-logo{height:38px;width:auto;max-width:170px;object-fit:contain;border-radius:8px;display:block}
-.brand-logo-lg{height:54px;width:auto;max-width:220px;object-fit:contain;border-radius:10px;display:block}
+/* Brand mark (crisp vector SVG) */
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.3px;font-size:19px;color:var(--text);user-select:none}
+.brand svg{width:34px;height:34px;flex-shrink:0}
+.brand-lg{font-size:24px}
+.brand-lg svg{width:42px;height:42px}
+.brand span.sub{display:block;font-size:10px;font-weight:600;letter-spacing:1.8px;color:var(--muted);text-transform:uppercase;margin-top:-3px}
 
-.shell{display:grid;grid-template-columns:250px 1fr;min-height:100vh}
-.sidebar{background:var(--surface);border-right:1px solid var(--border);padding:20px 16px;display:flex;flex-direction:column;gap:14px;position:sticky;top:0;height:100vh}
-.nav{display:flex;flex-direction:column;gap:6px;margin-top:8px}
-.nav button{text-align:left;background:transparent;border:1px solid transparent;color:var(--muted);padding:10px 12px;border-radius:10px;display:flex;align-items:center;gap:10px}
+/* Sleek segmented Sun/Moon theme switch */
+.theme-switch{display:inline-flex;align-items:center;background:var(--surface2);border:1px solid var(--border);border-radius:999px;padding:3px;gap:2px;cursor:pointer}
+.theme-switch button{border:none;background:transparent;padding:5px 10px;border-radius:999px;display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--muted)}
+.theme-switch button.active{background:var(--surface);color:var(--text);box-shadow:0 2px 6px rgba(0,0,0,.18)}
+.theme-switch svg{width:14px;height:14px}
+
+/* Layout */
+.shell{display:grid;grid-template-columns:256px 1fr;min-height:100vh}
+.sidebar{background:var(--surface);border-right:1px solid var(--border);padding:20px 16px;display:flex;flex-direction:column;gap:16px;position:sticky;top:0;height:100vh}
+.nav{display:flex;flex-direction:column;gap:5px;margin-top:6px}
+.nav button{text-align:left;background:transparent;border:1px solid transparent;color:var(--muted);padding:10px 12px;border-radius:10px;display:flex;align-items:center;gap:10px;font-weight:600}
 .nav button.active,.nav button:hover{background:var(--surface2);color:var(--text);border-color:var(--border)}
-.side-foot{margin-top:auto;display:flex;flex-direction:column;gap:8px;font-size:13px;color:var(--muted)}
-.main{padding:24px;max-width:1100px;width:100%;margin:0 auto}
-.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px;flex-wrap:wrap}
-.pill{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;background:var(--surface2);border:1px solid var(--border);font-size:12px;color:var(--muted)}
-.card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:20px;box-shadow:var(--shadow);margin-bottom:18px}
-.card h2,.card h3{margin:0 0 12px}
+.nav button.active{color:var(--accent)}
+.side-foot{margin-top:auto;display:flex;flex-direction:column;gap:10px;font-size:12.5px;color:var(--muted)}
+.main{padding:26px 28px;max-width:1120px;width:100%;margin:0 auto}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:20px;flex-wrap:wrap}
+.pill{display:inline-flex;align-items:center;gap:7px;padding:5px 11px;border-radius:999px;background:var(--surface2);border:1px solid var(--border);font-size:12px;color:var(--muted);font-weight:600}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--good)}
+.dot.warn{background:var(--warn)}
+.dot.bad{background:var(--bad)}
+
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:22px;box-shadow:var(--shadow);margin-bottom:18px}
+.card h2,.card h3{margin:0 0 12px;font-weight:700}
 .grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 
-.auth-wrap{max-width:440px;margin:6vh auto;padding:16px}
-.auth-wrap .card{padding:28px}
-.field{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
-.field label{font-size:13px;color:var(--muted);font-weight:600}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+/* Auth screen */
+.auth-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(circle at top right, rgba(56,189,248,.1), transparent 45%), var(--bg)}
+.auth-card{width:100%;max-width:440px;background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:30px;box-shadow:var(--shadow)}
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:13px}
+.field label{font-size:12.5px;color:var(--muted);font-weight:600}
 
-.opts{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:14px;margin:14px 0}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
-.chip{padding:6px 12px;border-radius:999px;border:1px solid var(--border);background:var(--surface);font-size:13px;cursor:pointer;color:var(--muted);user-select:none}
-.chip.on{border-color:var(--accent);background:rgba(34,211,238,.15);color:var(--text)}
+/* Scanner controls */
+.opts{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:14px;margin-top:14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:7px}
+.chip{padding:6px 12px;border-radius:999px;border:1px solid var(--border);background:var(--surface);font-size:12.5px;cursor:pointer;color:var(--muted);user-select:none}
+.chip.on{border-color:var(--accent);background:rgba(56,189,248,.14);color:var(--text)}
 .chip.off{border-color:var(--bad);background:rgba(239,68,68,.12);color:var(--bad);text-decoration:line-through}
-.toggle{display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:14px}
+.toggle{display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:13.5px}
 .slider-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:10px}
-input[type=range]{flex:1;min-width:160px;accent-color:var(--accent)}
+input[type=range]{flex:1;min-width:150px;accent-color:var(--accent)}
 
-.gauge-box{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+/* Results */
+.gauge-box{display:flex;align-items:center;gap:20px;flex-wrap:wrap;margin-bottom:12px}
 .stat{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:14px}
-.stat .k{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
-.stat .v{font-size:22px;font-weight:800;margin-top:4px}
-.profile-card{display:flex;gap:12px;align-items:center;background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:12px}
-.bar-bg{height:10px;border-radius:999px;background:var(--surface2);border:1px solid var(--border);overflow:hidden;margin:8px 0}
-.bar-fill{height:100%;background:linear-gradient(90deg,var(--good),var(--accent));transition:width .4s ease}
-.msg{padding:10px 14px;border-radius:10px;background:rgba(34,211,238,.12);border:1px solid var(--accent);margin-bottom:14px;font-size:14px}
+.stat .k{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;font-weight:700}
+.stat .v{font-size:19px;font-weight:800;margin-top:4px;word-break:break-word}
+.profile-card{display:flex;gap:12px;align-items:center;background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:13px}
+.profile-avatar{width:42px;height:42px;border-radius:10px;background:var(--surface3);object-fit:cover;flex-shrink:0}
+.bar-bg{height:9px;border-radius:999px;background:var(--surface3);overflow:hidden;margin:8px 0}
+.bar-fill{height:100%;background:linear-gradient(90deg,var(--good),var(--accent));transition:width .35s ease}
+.msg{padding:11px 14px;border-radius:10px;background:rgba(56,189,248,.12);border:1px solid var(--accent);margin-bottom:14px;font-size:13.5px}
 .msg.err{background:rgba(239,68,68,.12);border-color:var(--bad);color:var(--bad)}
-table{width:100%;border-collapse:collapse;font-size:14px}
+.msg.ok{background:rgba(16,185,129,.12);border-color:var(--good);color:var(--good)}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
 th,td{text-align:left;padding:10px;border-bottom:1px solid var(--border)}
-th{color:var(--muted);font-size:12px;text-transform:uppercase}
+th{color:var(--muted);font-size:11.5px;text-transform:uppercase;letter-spacing:.5px}
+.empty-state{color:var(--muted);font-size:14px;padding:14px 0}
 
 @media(max-width:860px){
   .shell{grid-template-columns:1fr}
   .sidebar{position:static;height:auto;border-right:none;border-bottom:1px solid var(--border)}
   .nav{flex-direction:row;flex-wrap:wrap}
   .grid-2,.grid-3{grid-template-columns:1fr}
+  .main{padding:18px 16px}
 }
 @media print{
   .sidebar,.topbar,#scanCard,.no-print{display:none!important}
@@ -89,45 +118,81 @@ th{color:var(--muted);font-size:12px;text-transform:uppercase}
 <body>
 
 <div id="authScreen" class="auth-wrap">
-  <div class="card">
-    <div class="row" style="justify-content:space-between;margin-bottom:16px">
-      <div class="brand"><img class="theme-logo brand-logo-lg" alt="Identrova logo" src="logo-dark.jpg"></div>
-      <button id="authThemeBtn" class="btn-ghost" type="button" title="Toggle theme">☀️ / 🌙</button>
+  <div class="auth-card">
+    <div class="row" style="justify-content:space-between;margin-bottom:18px">
+      <div class="brand brand-lg">
+        <svg viewBox="0 0 40 40" fill="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="idGrad1" x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#6366f1"/>
+            </linearGradient>
+          </defs>
+          <path d="M20 3L6 9v10.5c0 8.9 5.9 16.9 14 19.5 8.1-2.6 14-10.6 14-19.5V9L20 3z" stroke="url(#idGrad1)" stroke-width="2.6" fill="rgba(56,189,248,0.1)"/>
+          <path d="M20 12v16M16 14h8M16 26h8" stroke="url(#idGrad1)" stroke-width="2.6" stroke-linecap="round"/>
+        </svg>
+        <div>IDENTROVA<span class="sub">Security Intelligence</span></div>
+      </div>
+      <div class="theme-switch" role="group" aria-label="Theme">
+        <button type="button" data-set-theme="light" title="Light mode">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+        </button>
+        <button type="button" data-set-theme="dark" title="Dark mode">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+      </div>
     </div>
-    <p id="authTag" style="color:var(--muted);margin:0 0 16px">Check your own exposure and fix it.</p>
+
+    <p id="authTag" style="color:var(--muted);margin:0 0 18px;font-size:13.5px">Verify your own exposure, DNS security, and public footprint.</p>
     <div id="authMsg" class="msg" hidden></div>
-    <div class="field"><label>Email</label><input id="email" type="email" placeholder="you@example.com"></div>
-    <div class="field"><label>Password</label><input id="pw" type="password" placeholder="••••••••"></div>
+    <div class="field"><label>Email address</label><input id="email" type="email" autocomplete="email" placeholder="you@example.com"></div>
+    <div class="field"><label>Password</label><input id="pw" type="password" autocomplete="current-password" placeholder="Enter password"></div>
     <div class="row" style="margin-top:14px">
       <button id="btnIn" class="btn-primary" style="flex:1">Sign in</button>
       <button id="btnUp" style="flex:1">Create account</button>
     </div>
     <div class="row" style="margin-top:8px">
-      <button id="btnLink" class="btn-ghost" style="flex:1">Email link</button>
-      <button id="btnGoogle" class="btn-ghost" style="flex:1">Google</button>
+      <button id="btnLink" class="btn-ghost" style="flex:1">Send magic link</button>
+      <button id="btnGoogle" class="btn-ghost" style="flex:1">Continue with Google</button>
     </div>
-    <hr style="border:none;border-top:1px solid var(--border);margin:18px 0">
-    <button id="btnDemo" class="btn-ghost" style="width:100%">Explore in Live Demo Mode (no backend needed)</button>
   </div>
 </div>
 
 <div id="appShell" class="shell" hidden>
   <aside class="sidebar">
-    <div class="brand"><img class="theme-logo brand-logo" alt="Identrova logo" src="logo-dark.jpg"></div>
-    <div class="nav">
-      <button data-tab="scan" class="active">🔍 Scanner</button>
-      <button data-tab="history">🕘 History</button>
-      <button data-tab="support">🎫 Support</button>
-      <button data-tab="admin" id="navAdmin" hidden>🛡️ Admin</button>
+    <div class="brand">
+      <svg viewBox="0 0 40 40" fill="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="idGrad2" x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#6366f1"/>
+          </linearGradient>
+        </defs>
+        <path d="M20 3L6 9v10.5c0 8.9 5.9 16.9 14 19.5 8.1-2.6 14-10.6 14-19.5V9L20 3z" stroke="url(#idGrad2)" stroke-width="2.6" fill="rgba(56,189,248,0.1)"/>
+        <path d="M20 12v16M16 14h8M16 26h8" stroke="url(#idGrad2)" stroke-width="2.6" stroke-linecap="round"/>
+      </svg>
+      <div>IDENTROVA<span class="sub">Security Intelligence</span></div>
     </div>
+
+    <div class="nav">
+      <button data-tab="scan" class="active">Scanner</button>
+      <button data-tab="history">History</button>
+      <button data-tab="support">Support</button>
+      <button data-tab="admin" id="navAdmin" hidden>Admin</button>
+    </div>
+
     <div class="side-foot">
       <div id="whoBadge" class="pill">—</div>
+      <div class="row" style="justify-content:space-between">
+        <span style="font-size:12px">Theme</span>
+        <div class="theme-switch" role="group" aria-label="Theme">
+          <button type="button" data-set-theme="light">Light</button>
+          <button type="button" data-set-theme="dark">Dark</button>
+        </div>
+      </div>
       <select id="lang" aria-label="Language">
         <option value="en">English</option>
         <option value="si">සිංහල</option>
         <option value="ta">தமிழ்</option>
       </select>
-      <button id="themeBtn" class="btn-ghost" type="button">Toggle Light / Dark</button>
       <button id="btnOut" class="btn-ghost" type="button">Sign out</button>
       <button id="btnDel" class="btn-danger" type="button">Delete account</button>
     </div>
@@ -136,10 +201,10 @@ th{color:var(--muted);font-size:12px;text-transform:uppercase}
   <main class="main">
     <div class="topbar">
       <div>
-        <h1 style="margin:0;font-size:24px" id="pageTitle">Identity &amp; Footprint Scanner</h1>
-        <p id="tag" style="margin:2px 0 0;color:var(--muted);font-size:14px">Check your own exposure and fix it.</p>
+        <h1 style="margin:0;font-size:23px" id="pageTitle">Scanner</h1>
+        <p id="tag" style="margin:2px 0 0;color:var(--muted);font-size:13.5px">Verify your own exposure, DNS security, and public footprint.</p>
       </div>
-      <span id="modeBadge" class="pill">Ready</span>
+      <span id="apiBadge" class="pill"><span class="dot warn" id="apiDot"></span><span id="apiText">Checking API…</span></span>
     </div>
 
     <div id="msg" class="msg" role="status" hidden></div>
@@ -147,18 +212,18 @@ th{color:var(--muted);font-size:12px;text-transform:uppercase}
     <section id="tab-scan">
       <div id="scanCard" class="card">
         <div class="row">
-          <select id="tool" style="min-width:210px">
+          <select id="tool" style="min-width:230px">
             <option value="email">My own email exposure</option>
             <option value="username">Username lookup</option>
-            <option value="password">Password exposure (local SHA-1)</option>
+            <option value="password">Password breach check (local SHA-1)</option>
             <option value="safety">Email domain safety</option>
-            <option value="domain">Domain DNS</option>
-            <option value="ssl">SSL certificate</option>
+            <option value="domain">Domain DNS records</option>
+            <option value="ssl">SSL / TLS certificate</option>
             <option value="whois">WHOIS / RDAP</option>
             <option value="ip">IP geolocation</option>
           </select>
-          <input id="target" placeholder="Enter value to check…" style="flex:1;min-width:200px" hidden>
-          <button id="btnRun" class="btn-primary">Run scan</button>
+          <input id="target" placeholder="Enter value to check…" style="flex:1;min-width:210px" hidden>
+          <button id="btnRun" class="btn-primary">Run live scan</button>
         </div>
 
         <div id="lookupOpts" class="opts">
@@ -169,12 +234,12 @@ th{color:var(--muted);font-size:12px;text-transform:uppercase}
             <span class="pill" id="timeoutBadge">Timeout: 10000 ms</span>
           </div>
           <div class="slider-row">
-            <span style="font-size:13px;color:var(--muted)">Timeout (ms)</span>
-            <input id="optTimeout" type="range" min="100" max="60000" step="500" value="10000">
-            <input id="optTimeoutNum" type="number" min="100" max="120000" step="500" value="10000" style="width:105px">
+            <span style="font-size:12.5px;color:var(--muted)">Timeout (ms)</span>
+            <input id="optTimeout" type="range" min="1000" max="60000" step="1000" value="10000">
+            <input id="optTimeoutNum" type="number" min="1000" max="60000" step="1000" value="10000" style="width:100px">
           </div>
           <div style="margin-top:12px">
-            <div style="font-size:13px;color:var(--muted)">Modules (click to cycle: <b>Include</b> → <b>Exclude</b> → <b>Default</b>)</div>
+            <div style="font-size:12.5px;color:var(--muted)">Modules (click to cycle: <b>Include</b> → <b>Exclude</b> → <b>Default</b>)</div>
             <div id="moduleChips" class="chips"></div>
           </div>
         </div>
@@ -182,10 +247,10 @@ th{color:var(--muted);font-size:12px;text-transform:uppercase}
 
       <div id="resultCard" class="card">
         <div class="row" style="justify-content:space-between;margin-bottom:12px">
-          <h2 style="margin:0">Scan Report</h2>
-          <button class="btn-ghost no-print" onclick="window.print()">Save as PDF</button>
+          <h2 style="margin:0">Live Report</h2>
+          <button class="btn-ghost no-print" onclick="window.print()">Export PDF</button>
         </div>
-        <div id="result">Run a check above to view your exposure score, platform graph, and module coverage.</div>
+        <div id="result" class="empty-state">Select a tool and run a live scan to inspect real-time results from the backend API.</div>
       </div>
     </section>
 
@@ -198,7 +263,7 @@ th{color:var(--muted);font-size:12px;text-transform:uppercase}
             <button id="btnClear" class="btn-danger">Delete history</button>
           </div>
         </div>
-        <div id="historyOut">No scans loaded yet.</div>
+        <div id="historyOut" class="empty-state">Click Refresh to load your saved scans.</div>
       </div>
     </section>
 
@@ -207,7 +272,7 @@ th{color:var(--muted);font-size:12px;text-transform:uppercase}
         <div class="card">
           <h2>New Support Ticket</h2>
           <div class="field"><label>Subject</label><input id="subject" placeholder="Issue summary"></div>
-          <div class="field"><label>Message</label><textarea id="body" rows="4" placeholder="Describe what happened…"></textarea></div>
+          <div class="field"><label>Message</label><textarea id="body" rows="4" placeholder="Describe the issue…"></textarea></div>
           <button id="btnSend" class="btn-primary">Send ticket</button>
         </div>
         <div class="card">
@@ -215,7 +280,7 @@ th{color:var(--muted);font-size:12px;text-transform:uppercase}
             <h2 style="margin:0">My Tickets</h2>
             <button id="btnMine" class="btn-ghost">Refresh</button>
           </div>
-          <div id="ticketsOut">Click Refresh to load tickets.</div>
+          <div id="ticketsOut" class="empty-state">Click Refresh to load your tickets.</div>
         </div>
       </div>
     </section>
@@ -226,7 +291,7 @@ th{color:var(--muted);font-size:12px;text-transform:uppercase}
           <h2 style="margin:0">Admin Console</h2>
           <button id="btnLoadAdmin" class="btn-primary">Load overview</button>
         </div>
-        <div id="adminOut">Load users, tickets, and payments to manage upgrades.</div>
+        <div id="adminOut" class="empty-state">Load users, tickets, and payments to manage plans.</div>
       </div>
     </section>
   </main>
@@ -236,38 +301,18 @@ th{color:var(--muted);font-size:12px;text-transform:uppercase}
 const API = "https://identrova-backend.onrender.com";
 const SUPABASE_URL = "https://akvczwvjsvzvbedfwvrr.supabase.co";
 const SUPABASE_KEY = "sb_publishable_LLrbsIncvbFYvTcsEObyEw_pQbgFhDZ";
-const sb = (window.supabase && SUPABASE_URL.startsWith("http"))
-  ? supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
-  : null;
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const T = {
-  en: ["Check your own exposure and fix it.", "Change reused passwords.", "Turn on two-factor login.", "Watch for phishing messages."],
-  si: ["ඔබේ නිරාවරණය පරීක්ෂා කර නිවැරදි කරන්න.", "නැවත භාවිත කළ මුරපද වෙනස් කරන්න.", "ද්වි-සාධක පිවිසුම සක්‍රිය කරන්න.", "වංචනික පණිවිඩ ගැන විමසිලිමත් වන්න."],
-  ta: ["உங்கள் வெளிப்பாட்டைச் சரிபார்த்து சரிசெய்யுங்கள்.", "மீண்டும் பயன்படுத்திய கடவுச்சொற்களை மாற்றுங்கள்.", "இரு-காரணி உள்நுழைவை இயக்குங்கள்.", "மோசடிச் செய்திகளில் கவனமாக இருங்கள்."]
+  en: ["Verify your own exposure, DNS security, and public footprint."],
+  si: ["ඔබේ නිරාවරණය, DNS ආරක්ෂාව සහ පොදු තොරතුරු පරීක්ෂා කරන්න."],
+  ta: ["உங்கள் வெளிப்பாடு, DNS பாதுகாப்பு மற்றும் பொது விவரங்களைச் சரிபார்க்கவும்."]
 };
-
 const MODULES = {
   email: ["domain_dns", "breaches", "gravatar"],
   username: ["github", "gitlab", "hackernews", "reddit"]
 };
 const chipState = {};
-
-let demoMode = false;
-let demoHistory = [
-  { module: "email", target: "demo@identrova.com", created_at: new Date().toISOString() },
-  { module: "username", target: "octocat", created_at: new Date(Date.now() - 3600000).toISOString() }
-];
-let demoTickets = [
-  { id: 1, subject: "Pro upgrade receipt", message: "Transferred LKR 3000 via ComBank.", status: "open", admin_reply: null }
-];
-let demoUsers = [
-  { id: "u-1", email: "demo@identrova.com", plan: "free", role: "admin" },
-  { id: "u-2", email: "analyst@example.com", plan: "pro", role: "user" }
-];
-let demoPayments = [
-  { user_id: "u-2", amount_lkr: 3000, reference_no: "CB-2026-0891", status: "paid" }
-];
-
 const $ = id => document.getElementById(id);
 const el = (tag, text, parent, cls) => {
   const e = document.createElement(tag);
@@ -276,45 +321,47 @@ const el = (tag, text, parent, cls) => {
   if (parent) parent.append(e);
   return e;
 };
-function say(text, isErr = false) {
-  const m = demoMode ? $("msg") : ($("authScreen").hidden ? $("msg") : $("authMsg"));
+function say(text, kind = "info") {
+  const m = $("authScreen").hidden ? $("msg") : $("authMsg");
   m.textContent = text;
-  m.className = "msg" + (isErr ? " err" : "");
+  m.className = "msg" + (kind === "err" ? " err" : kind === "ok" ? " ok" : "");
   m.hidden = !text;
 }
 
+/* Theme switcher */
 function applyTheme(t) {
   document.documentElement.setAttribute("data-theme", t);
   localStorage.setItem("identrova_theme", t);
-  const src = t === "light" ? "logo-light.jpg" : "logo-dark.jpg";
-  document.querySelectorAll("img.theme-logo").forEach(img => { img.src = src; });
+  document.querySelectorAll("[data-set-theme]").forEach(b => {
+    b.classList.toggle("active", b.dataset.setTheme === t);
+  });
 }
-const savedTheme = localStorage.getItem("identrova_theme") || "dark";
-applyTheme(savedTheme);
-$("themeBtn").onclick = $("authThemeBtn").onclick = () => {
-  applyTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark");
+applyTheme(localStorage.getItem("identrova_theme") || "dark");
+document.querySelectorAll("[data-set-theme]").forEach(b => {
+  b.onclick = () => applyTheme(b.dataset.setTheme);
+});
+
+/* Language */
+$("lang").onchange = () => {
+  const txt = T[$("lang").value][0];
+  $("tag").textContent = txt;
+  $("authTag").textContent = txt;
 };
 
-function applyLang() {
-  const l = $("lang").value;
-  $("tag").textContent = T[l][0];
-  $("authTag").textContent = T[l][0];
-}
-$("lang").onchange = applyLang;
-applyLang();
-
+/* Navigation */
 document.querySelectorAll(".nav button[data-tab]").forEach(btn => {
   btn.onclick = () => {
     document.querySelectorAll(".nav button[data-tab]").forEach(b => b.classList.remove("active"));
     btn.classList.add("active");
     ["scan", "history", "support", "admin"].forEach(t => $("tab-" + t).hidden = t !== btn.dataset.tab);
-    $("pageTitle").textContent = btn.textContent.replace(/^[^A-Za-z]+/, "");
+    $("pageTitle").textContent = btn.textContent;
   };
 });
 
+/* Timeout & module chips */
 function setTimeoutVal(v) {
-  const n = Math.max(100, Math.min(120000, Number(v) || 10000));
-  $("optTimeout").value = Math.min(60000, n);
+  const n = Math.max(1000, Math.min(60000, Number(v) || 10000));
+  $("optTimeout").value = n;
   $("optTimeoutNum").value = n;
   $("timeoutBadge").textContent = `Timeout: ${n} ms`;
 }
@@ -324,8 +371,7 @@ $("optTimeoutNum").oninput = e => setTimeoutVal(e.target.value);
 function renderChips(tool) {
   const box = $("moduleChips");
   box.textContent = "";
-  const list = MODULES[tool] || [];
-  list.forEach(name => {
+  (MODULES[tool] || []).forEach(name => {
     if (!chipState[name]) chipState[name] = "default";
     const c = el("button", name, box, "chip" + (chipState[name] === "include" ? " on" : chipState[name] === "exclude" ? " off" : ""));
     c.type = "button";
@@ -336,7 +382,6 @@ function renderChips(tool) {
     };
   });
 }
-
 $("tool").onchange = () => {
   const t = $("tool").value;
   $("target").hidden = t === "email";
@@ -353,99 +398,56 @@ $("tool").onchange = () => {
 };
 renderChips("email");
 
+/* Live API helpers (zero fake fallback) */
+async function checkHealth() {
+  try {
+    const r = await fetch(API + "/health");
+    if (!r.ok) throw new Error();
+    $("apiDot").className = "dot";
+    $("apiText").textContent = "API Online";
+  } catch {
+    $("apiDot").className = "dot bad";
+    $("apiText").textContent = "API Waking / Offline";
+  }
+}
 async function api(path, method = "GET", body) {
-  if (!sb) throw Error("Supabase client is not initialized.");
   const { data } = await sb.auth.getSession();
+  if (!data.session?.access_token) throw new Error("Session expired. Please sign in again.");
   const r = await fetch(API + path, {
     method,
-    headers: { Authorization: "Bearer " + data.session?.access_token, "Content-Type": "application/json" },
+    headers: { Authorization: "Bearer " + data.session.access_token, "Content-Type": "application/json" },
     body: body ? JSON.stringify(body) : undefined
   });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw Error(typeof j.detail === "string" ? j.detail : "Request failed.");
+  if (!r.ok) throw new Error(typeof j.detail === "string" ? j.detail : `Request failed (HTTP ${r.status}).`);
   return j;
 }
-
 async function pwned(p) {
-  if (!p) throw Error("Enter a password to check.");
+  if (!p) throw new Error("Enter a password to check.");
   const h = [...new Uint8Array(await crypto.subtle.digest("SHA-1", new TextEncoder().encode(p)))]
     .map(b => b.toString(16).padStart(2, "0")).join("").toUpperCase();
   const r = await fetch("https://api.pwnedpasswords.com/range/" + h.slice(0, 5));
-  if (!r.ok) throw Error("Password check failed. Try again.");
-  const text = await r.text();
-  const line = text.split("\n").find(l => l.trim().startsWith(h.slice(5) + ":"));
+  if (!r.ok) throw new Error("Have I Been Pwned API failed.");
+  const line = (await r.text()).split("\n").find(l => l.trim().startsWith(h.slice(5) + ":"));
   return { times_seen_in_breaches: line ? Number(line.split(":")[1].trim()) : 0 };
 }
 
-function runDemo(tool, target, payload) {
-  const to = payload.timeout_ms || (tool === "username" ? 15000 : 10000);
-  const inc = payload.include_modules;
-  const exc = payload.exclude_modules;
-  if (inc && exc) throw Error("Use either include_modules or exclude_modules, not both.");
-
-  if (tool === "email") {
-    const avail = MODULES.email;
-    let active = inc ? avail.filter(m => inc.includes(m)) : exc ? avail.filter(m => !exc.includes(m)) : [...avail];
-    const skipped = [];
-    if (to < 5000 && active.includes("gravatar")) {
-      active = active.filter(m => m !== "gravatar");
-      skipped.push("gravatar (skipped: timeout_ms < 5000)");
-    }
-    const breaches = (payload.include_data_breaches && active.includes("breaches")) ? ["Adobe", "LinkedIn", "Canva"] : [];
-    if (!payload.include_data_breaches) skipped.push("breaches (disabled by option)");
-    const result = {
-      identifier: "demo@identrova.com",
-      email: "demo@identrova.com",
-      validator: active.includes("domain_dns") ? { domain: "identrova.com", mail_servers: ["10 mail.identrova.com"], spf: ["v=spf1 include:_spf.google.com ~all"], dmarc: ["v=DMARC1; p=quarantine"], disposable: false } : null,
-      breaches,
-      exposure_score: Math.min(100, breaches.length * 15),
-      reason: payload.include_data_breaches ? `Found in ${breaches.length} known breaches (15 points each, maximum 100).` : "Breach check was disabled for this lookup.",
-      gravatar: active.includes("gravatar") ? { display_name: "Identrova Demo", description: "Security researcher & OSINT tester", profile_url: "https://gravatar.com", avatar_url: "", verified_accounts: [{ url: "https://github.com/octocat" }] } : null,
-      completeness: { modules_run: active, modules_skipped: skipped, timeout_ms: to }
-    };
-    demoHistory.unshift({ module: tool, target: result.email, created_at: new Date().toISOString() });
-    return result;
-  }
-
-  if (tool === "username") {
-    const clean = (target || "octocat").trim().replace(/^@/, "");
-    const avail = MODULES.username;
-    const active = inc ? avail.filter(m => inc.includes(m)) : exc ? avail.filter(m => !exc.includes(m)) : [...avail];
-    const skipped = avail.filter(m => !active.includes(m)).map(m => `${m} (filtered)`);
-    const sample = {
-      github: { site: "GitHub", url: `https://github.com/${clean}`, name: clean, bio: "Public developer account" },
-      gitlab: { site: "GitLab", url: `https://gitlab.com/${clean}`, name: clean },
-      hackernews: { site: "Hacker News", url: `https://news.ycombinator.com/user?id=${clean}`, karma: 420 },
-      reddit: { site: "Reddit", url: `https://www.reddit.com/user/${clean}`, karma: 1380 }
-    };
-    const profiles = active.map(m => sample[m]).filter(Boolean);
-    demoHistory.unshift({ module: tool, target: clean, created_at: new Date().toISOString() });
-    return { identifier: clean, note: "Same username found. This does not prove it is the same person.", profiles, completeness: { modules_run: active, modules_skipped: skipped, timeout_ms: to } };
-  }
-
-  if (tool === "safety") return { domain: (target || "demo@example.com").split("@")[1] || "example.com", mail_servers: ["10 mx.example.com"], spf: ["v=spf1 ~all"], dmarc: ["v=DMARC1; p=none"], disposable: false };
-  if (tool === "domain") return { domain: target || "example.com", mail_servers: ["10 mx.example.com"], spf: ["v=spf1 ~all"], dmarc: ["v=DMARC1; p=reject"] };
-  if (tool === "ssl") return { domain: target || "example.com", tls: "TLSv1.3", expires: "Jun 12 2027 GMT", days_left: 169 };
-  if (tool === "whois") return { domain: target || "example.com", status: ["client transfer prohibited"], events: { registration: "1995-08-14", expiration: "2027-08-13" } };
-  return { query: target || "8.8.8.8", country: "United States", org: "Google LLC", isp: "Google" };
-}
-
+/* Renderers */
 function renderGauge(score, container) {
-  const r = 46, circ = 2 * Math.PI * r, offset = circ - (score / 100) * circ;
+  const r = 44, circ = 2 * Math.PI * r, offset = circ - (score / 100) * circ;
   const color = score >= 60 ? "var(--bad)" : score >= 30 ? "var(--warn)" : "var(--good)";
   const wrap = el("div", null, container, "gauge-box");
-  wrap.innerHTML = `<svg width="116" height="116" viewBox="0 0 116 116">
-    <circle cx="58" cy="58" r="${r}" fill="none" stroke="var(--surface2)" stroke-width="12"/>
-    <circle cx="58" cy="58" r="${r}" fill="none" stroke="${color}" stroke-width="12"
+  wrap.innerHTML = `<svg width="110" height="110" viewBox="0 0 110 110">
+    <circle cx="55" cy="55" r="${r}" fill="none" stroke="var(--surface3)" stroke-width="11"/>
+    <circle cx="55" cy="55" r="${r}" fill="none" stroke="${color}" stroke-width="11"
       stroke-dasharray="${circ}" stroke-dashoffset="${offset}" stroke-linecap="round"
-      transform="rotate(-90 58 58)"/>
-    <text x="58" y="64" text-anchor="middle" fill="var(--text)" font-size="22" font-weight="800">${score}</text>
+      transform="rotate(-90 55 55)"/>
+    <text x="55" y="61" text-anchor="middle" fill="var(--text)" font-size="22" font-weight="800">${score}</text>
   </svg>`;
   const info = el("div", null, wrap);
   el("h3", "Exposure Score", info);
-  el("p", `Risk level: ${score >= 60 ? "High" : score >= 30 ? "Moderate" : "Low"} (${score}/100)`, info).style.color = "var(--muted)";
+  el("div", `Risk: ${score >= 60 ? "High" : score >= 30 ? "Moderate" : "Low"} (${score}/100)`, info).style.color = "var(--muted)";
 }
-
 function renderCompleteness(comp, container) {
   if (!comp) return;
   const run = comp.modules_run || [], skip = comp.modules_skipped || [];
@@ -453,16 +455,15 @@ function renderCompleteness(comp, container) {
   const pct = Math.round((run.length / total) * 100);
   const box = el("div", null, container, "stat");
   box.style.marginTop = "14px";
-  el("div", `Module Completeness — ${run.length}/${total} ran (${pct}%) · Timeout ${comp.timeout_ms}ms`, box, "k");
+  el("div", `Module Coverage — ${run.length}/${total} ran (${pct}%) · ${comp.timeout_ms}ms`, box, "k");
   const bg = el("div", null, box, "bar-bg");
   const fill = el("div", null, bg, "bar-fill");
   fill.style.width = pct + "%";
   const detail = el("div", null, box);
-  detail.style.fontSize = "13px";
+  detail.style.fontSize = "12.5px";
   el("span", "Ran: " + (run.join(", ") || "none") + "   ", detail);
   if (skip.length) el("span", "Skipped: " + skip.join(", "), detail).style.color = "var(--warn)";
 }
-
 function showGeneric(v, box) {
   if (v === null || typeof v !== "object") {
     const s = String(v ?? "None");
@@ -477,10 +478,13 @@ function showGeneric(v, box) {
   }
 }
 
+/* Run scan */
 $("btnRun").onclick = async () => {
   say("");
   const t = $("tool").value, v = $("target").value.trim(), box = $("result");
-  box.textContent = "Running scan…";
+  box.className = "";
+  box.textContent = "Querying live APIs…";
+  $("btnRun").disabled = true;
   try {
     const payload = { target: v };
     if (t === "email" || t === "username") {
@@ -494,17 +498,11 @@ $("btnRun").onclick = async () => {
       if (exc.length) payload.exclude_modules = exc;
       if (t === "email") payload.include_data_breaches = $("optBreaches").checked;
     }
-
-    const r = t === "password"
-      ? await pwned(v)
-      : demoMode
-        ? runDemo(t, v, payload)
-        : await api("/api/check/" + t, "POST", payload);
-
+    const r = t === "password" ? await pwned(v) : await api("/api/check/" + t, "POST", payload);
     box.textContent = "";
     if (t === "email") {
       renderGauge(r.exposure_score, box);
-      el("p", r.reason, box);
+      el("p", r.reason, box).style.color = "var(--muted)";
       if (r.breaches && r.breaches.length) {
         const g = el("div", null, box, "grid-3");
         r.breaches.forEach(b => {
@@ -516,93 +514,138 @@ $("btnRun").onclick = async () => {
       if (r.validator) {
         const c = el("div", null, box, "stat");
         c.style.marginTop = "14px";
-        el("div", "Domain & Mail Safety", c, "k");
+        el("div", "Domain DNS & Mail Safety", c, "k");
         showGeneric(r.validator, c);
       }
       renderCompleteness(r.completeness, box);
     } else if (t === "username") {
       el("p", r.note, box).style.color = "var(--muted)";
-      const g = el("div", null, box, "grid-2");
-      (r.profiles || []).forEach(p => {
-        const pc = el("div", null, g, "profile-card");
-        const info = el("div", null, pc);
-        el("div", p.site, info).style.fontWeight = "700";
-        const a = el("a", p.url, info); a.href = p.url; a.target = "_blank"; a.rel = "noopener";
-      });
+      if (!r.profiles || !r.profiles.length) {
+        el("div", "No matching public profiles were returned by the active modules.", box, "empty-state");
+      } else {
+        const g = el("div", null, box, "grid-2");
+        r.profiles.forEach(p => {
+          const pc = el("div", null, g, "profile-card");
+          if (p.avatar) {
+            const img = el("img", null, pc, "profile-avatar");
+            img.src = p.avatar; img.alt = p.site;
+          }
+          const info = el("div", null, pc);
+          el("div", p.site + (p.name ? ` · ${p.name}` : ""), info).style.fontWeight = "700";
+          const a = el("a", p.url, info); a.href = p.url; a.target = "_blank"; a.rel = "noopener";
+        });
+      }
       renderCompleteness(r.completeness, box);
     } else {
       showGeneric(r, box);
     }
   } catch (e) {
     box.textContent = "";
-    say(e.message, true);
+    say(e.message, "err");
+  } finally {
+    $("btnRun").disabled = false;
   }
 };
 
-function enterApp(email, plan, role, isDemo) {
-  demoMode = isDemo;
-  $("authScreen").hidden = true;
-  $("appShell").hidden = false;
-  $("whoBadge").textContent = `${email} (${plan})`;
-  $("modeBadge").textContent = isDemo ? "Live Demo Mode" : "Connected to API";
-  $("navAdmin").hidden = role !== "admin";
-}
-$("btnDemo").onclick = () => enterApp("demo@identrova.com", "free", "admin", true);
-$("btnIn").onclick = async () => { try { const r = await sb.auth.signInWithPassword({ email: $("email").value.trim(), password: $("pw").value }); if (r.error) throw r.error; } catch (e) { say(e.message, true); } };
-$("btnUp").onclick = async () => { try { const r = await sb.auth.signUp({ email: $("email").value.trim(), password: $("pw").value, options: { emailRedirectTo: location.origin + location.pathname } }); if (r.error) throw r.error; say("Check your inbox to confirm your email."); } catch (e) { say(e.message, true); } };
-$("btnLink").onclick = async () => { try { const r = await sb.auth.signInWithOtp({ email: $("email").value.trim(), options: { emailRedirectTo: location.origin + location.pathname } }); if (r.error) throw r.error; say("Sign-in link sent."); } catch (e) { say(e.message, true); } };
-$("btnGoogle").onclick = async () => { try { const r = await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin + location.pathname } }); if (r.error) throw r.error; } catch (e) { say(e.message, true); } };
-$("btnOut").onclick = async () => { if (!demoMode && sb) await sb.auth.signOut(); demoMode = false; $("appShell").hidden = true; $("authScreen").hidden = false; };
+/* Auth actions */
+$("btnIn").onclick = async () => {
+  try {
+    const r = await sb.auth.signInWithPassword({ email: $("email").value.trim(), password: $("pw").value });
+    if (r.error) throw r.error;
+  } catch (e) { say(e.message, "err"); }
+};
+$("btnUp").onclick = async () => {
+  try {
+    const r = await sb.auth.signUp({ email: $("email").value.trim(), password: $("pw").value, options: { emailRedirectTo: location.origin + location.pathname } });
+    if (r.error) throw r.error;
+    say("Check your inbox to confirm your email address.", "ok");
+  } catch (e) { say(e.message, "err"); }
+};
+$("btnLink").onclick = async () => {
+  try {
+    const r = await sb.auth.signInWithOtp({ email: $("email").value.trim(), options: { emailRedirectTo: location.origin + location.pathname } });
+    if (r.error) throw r.error;
+    say("Sign-in magic link sent to your email.", "ok");
+  } catch (e) { say(e.message, "err"); }
+};
+$("btnGoogle").onclick = async () => {
+  try {
+    const r = await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin + location.pathname } });
+    if (r.error) throw r.error;
+  } catch (e) { say(e.message, "err"); }
+};
+$("btnOut").onclick = async () => {
+  await sb.auth.signOut();
+  $("appShell").hidden = true;
+  $("authScreen").hidden = false;
+};
 let delArmed = false;
 $("btnDel").onclick = async () => {
-  if (!delArmed) { delArmed = true; return say("Click Delete account again to confirm removal.", true); }
-  if (!demoMode) await api("/api/account", "DELETE");
+  if (!delArmed) { delArmed = true; return say("Click Delete account again to permanently remove your account.", "err"); }
+  await api("/api/account", "DELETE");
   $("btnOut").click();
 };
 
+/* History, Support, Admin */
 $("btnHist").onclick = async () => {
-  const rows = demoMode ? demoHistory : await api("/api/history");
-  const out = $("historyOut"); out.textContent = "";
-  const t = el("table", null, out);
-  t.innerHTML = "<tr><th>Module</th><th>Target</th><th>Date</th></tr>";
-  rows.forEach(r => {
-    const tr = el("tr", null, t);
-    el("td", r.module, tr); el("td", r.target, tr); el("td", new Date(r.created_at).toLocaleString(), tr);
-  });
+  try {
+    const rows = await api("/api/history");
+    const out = $("historyOut"); out.className = ""; out.textContent = "";
+    if (!rows.length) return el("div", "No scan history yet.", out, "empty-state");
+    const t = el("table", null, out);
+    t.innerHTML = "<tr><th>Module</th><th>Target</th><th>Date</th></tr>";
+    rows.forEach(r => {
+      const tr = el("tr", null, t);
+      el("td", r.module, tr); el("td", r.target, tr); el("td", new Date(r.created_at).toLocaleString(), tr);
+    });
+  } catch (e) { say(e.message, "err"); }
 };
 $("btnClear").onclick = async () => {
-  if (demoMode) demoHistory = []; else await api("/api/history", "DELETE");
-  $("historyOut").textContent = "History deleted.";
+  try {
+    await api("/api/history", "DELETE");
+    $("historyOut").textContent = "History cleared.";
+  } catch (e) { say(e.message, "err"); }
 };
 $("btnSend").onclick = async () => {
   const s = $("subject").value.trim(), m = $("body").value.trim();
-  if (!s || !m) return say("Enter subject and message.", true);
-  if (demoMode) demoTickets.unshift({ id: Date.now(), subject: s, message: m, status: "open", admin_reply: null });
-  else await api("/api/tickets", "POST", { subject: s, message: m });
-  $("subject").value = $("body").value = "";
-  say("Ticket sent.");
+  if (!s || !m) return say("Enter both subject and message.", "err");
+  try {
+    await api("/api/tickets", "POST", { subject: s, message: m });
+    $("subject").value = $("body").value = "";
+    say("Support ticket submitted.", "ok");
+  } catch (e) { say(e.message, "err"); }
 };
 $("btnMine").onclick = async () => {
-  const rows = demoMode ? demoTickets : await api("/api/tickets");
-  $("ticketsOut").textContent = ""; showGeneric(rows, $("ticketsOut"));
+  try {
+    const rows = await api("/api/tickets");
+    const out = $("ticketsOut"); out.className = ""; out.textContent = "";
+    if (!rows.length) return el("div", "No tickets found.", out, "empty-state");
+    showGeneric(rows, out);
+  } catch (e) { say(e.message, "err"); }
 };
 $("btnLoadAdmin").onclick = async () => {
-  const d = demoMode ? { users: demoUsers, tickets: demoTickets, payments: demoPayments } : await api("/api/admin");
-  const out = $("adminOut"); out.textContent = "";
-  showGeneric(d, out);
+  try {
+    const d = await api("/api/admin");
+    const out = $("adminOut"); out.className = ""; out.textContent = "";
+    showGeneric(d, out);
+  } catch (e) { say(e.message, "err"); }
 };
 
-if (sb) {
-  sb.auth.onAuthStateChange((_, s) => {
-    if (!s) return;
-    setTimeout(async () => {
-      try {
-        const m = await api("/api/me");
-        enterApp(m.email, m.plan, m.role, false);
-      } catch (e) { say(e.message, true); }
-    });
+sb.auth.onAuthStateChange((_, s) => {
+  if (!s) return;
+  setTimeout(async () => {
+    try {
+      const m = await api("/api/me");
+      $("authScreen").hidden = true;
+      $("appShell").hidden = false;
+      $("whoBadge").textContent = `${m.email} (${m.plan})`;
+      $("navAdmin").hidden = m.role !== "admin";
+      checkHealth();
+    } catch (e) {
+      say(e.message, "err");
+    }
   });
-}
+});
 </script>
 </body>
 </html>
