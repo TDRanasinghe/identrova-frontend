@@ -7,6 +7,8 @@ body{margin:0 auto;max-width:760px;padding:16px;background:var(--bg);color:var(-
 section{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px;margin:16px 0;overflow-wrap:anywhere}
 input,select,button,textarea{font:inherit;padding:8px;margin:4px 0;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);max-width:100%}
 button{border-color:var(--act);cursor:pointer}img{border-radius:50%}[hidden]{display:none!important}
+.opts{margin:8px 0;padding:10px;border:1px dashed var(--line);border-radius:6px;font-size:14px}
+.opts label{display:block;margin:6px 0}
 @media print{section:not(#resultBox),header{display:none}}
 </style></head><body>
 <header><h1>Identrova</h1><p id="tag"></p><select id="lang" aria-label="Language"><option value="en">English</option><option value="si">සිංහල</option><option value="ta">தமிழ்</option></select></header>
@@ -16,7 +18,14 @@ button{border-color:var(--act);cursor:pointer}img{border-radius:50%}[hidden]{dis
 <div id="app" hidden>
 <section><h2>Checks</h2><p id="who"></p>
 <select id="tool"><option value="email">My own email exposure</option><option value="password">Password exposure</option><option value="safety">Email domain safety</option><option value="username">Username</option><option value="domain">Domain DNS</option><option value="ssl">SSL certificate</option><option value="whois">WHOIS</option><option value="ip">IP address</option></select>
-<input id="target" placeholder="Value to check" hidden> <button id="run">Run check</button></section>
+<input id="target" placeholder="Value to check" hidden>
+<div id="lookupOpts" class="opts">
+  <label id="breachWrap"><input id="optBreaches" type="checkbox" checked> Include data breaches</label>
+  <label>Timeout (ms): <input id="optTimeout" type="number" min="100" max="120000" step="500" value="10000" style="width:110px"></label>
+  <label>Include modules (comma-separated, optional): <input id="optInclude" placeholder="e.g. github,gitlab"></label>
+  <label>Exclude modules (comma-separated, optional): <input id="optExclude" placeholder="e.g. reddit"></label>
+</div>
+<button id="run">Run check</button></section>
 <section id="resultBox"><h2>Result</h2><div id="result">Run a check to see results.</div><button onclick="print()">Save as PDF</button></section>
 <section><h2>History</h2><button id="hist">Show history</button> <button id="clear">Delete history</button><div id="history"></div></section>
 <section><h2>Support</h2><input id="subject" placeholder="Subject"><br><textarea id="body" placeholder="Message"></textarea><br><button id="send">Send ticket</button> <button id="mine">Show my tickets</button><div id="tickets"></div></section>
@@ -31,6 +40,7 @@ si:["ඔබේ නිරාවරණය පරීක්ෂා කර නිව�
 ta:["உங்கள் வெளிப்பாட்டைச் சரிபார்த்து சரிசெய்யுங்கள்.","மீண்டும் பயன்படுத்திய கடவுச்சொற்களை மாற்றுங்கள்.","இரு-காரணி உள்நுழைவை இயக்குங்கள்.","மோசடிச் செய்திகளில் கவனமாக இருங்கள்."]};
 const $=i=>document.getElementById(i),say=t=>$("msg").textContent=t;
 const el=(tag,text,parent)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;parent.append(e);return e};
+const parseList=s=>s.split(",").map(x=>x.trim()).filter(Boolean);
 async function api(path,method="GET",body){const{data}=await sb.auth.getSession();
 const r=await fetch(API+path,{method,headers:{Authorization:"Bearer "+data.session?.access_token,"Content-Type":"application/json"},body:body&&JSON.stringify(body)});
 const j=await r.json().catch(()=>({}));if(!r.ok)throw Error(typeof j.detail=="string"?j.detail:"Request failed.");return j}
@@ -43,17 +53,26 @@ on("up",async()=>{ok(await sb.auth.signUp({...creds(),options:{emailRedirectTo:r
 on("link",async()=>{ok(await sb.auth.signInWithOtp({email:creds().email,options:{emailRedirectTo:redirect}}));say("Sign-in link sent.")});
 on("google",async()=>ok(await sb.auth.signInWithOAuth({provider:"google",options:{redirectTo:redirect}})));
 on("out",()=>sb.auth.signOut());
-$("tool").onchange=()=>{const t=$("tool").value;$("target").hidden=t=="email";$("target").type=t=="password"?"password":"text";$("target").value=""};
+$("tool").onchange=()=>{const t=$("tool").value;$("target").hidden=t=="email";$("target").type=t=="password"?"password":"text";$("target").value="";
+$("lookupOpts").hidden=!(t=="email"||t=="username");$("breachWrap").hidden=t!="email";$("optTimeout").value=t=="username"?15000:10000};
 async function pwned(p){const h=[...new Uint8Array(await crypto.subtle.digest("SHA-1",new TextEncoder().encode(p)))].map(b=>b.toString(16).padStart(2,"0")).join("").toUpperCase();
 const r=await fetch("https://api.pwnedpasswords.com/range/"+h.slice(0,5));if(!r.ok)throw Error("Password check failed. Try again.");
 const line=(await r.text()).split("\n").find(l=>l.startsWith(h.slice(5)+":"));return{times_seen_in_breaches:line?Number(line.split(":")[1]):0}}
 on("run",async()=>{const t=$("tool").value,v=$("target").value,box=$("result");box.textContent="Checking…";
-try{const r=t=="password"?await pwned(v):await api("/api/check/"+t,"POST",{target:v});box.textContent="";
+try{const payload={target:v};
+if(t=="email"||t=="username"){const to=Number($("optTimeout").value);if(to)payload.timeout_ms=to;
+const inc=parseList($("optInclude").value),exc=parseList($("optExclude").value);
+if(inc.length)payload.include_modules=inc;if(exc.length)payload.exclude_modules=exc;
+if(t=="email")payload.include_data_breaches=$("optBreaches").checked;}
+const r=t=="password"?await pwned(v):await api("/api/check/"+t,"POST",payload);box.textContent="";
 if(t!="email")return show(r,box);
 el("h3",r.email+": exposure "+r.exposure_score+"/100",box);el("p",r.reason,box);
 const g=r.gravatar;if(g){el("h3","Public Gravatar profile",box);if(g.avatar_url){const i=el("img",null,box);i.src=g.avatar_url;i.alt="Profile photo";i.width=80}
 show({name:g.display_name,about:g.description,profile:g.profile_url,linked_accounts:(g.verified_accounts||[]).map(a=>a.url)},box)}
-el("h3","Breaches",box);show(r.breaches,box);el("h3","Fix it",box);show(T[$("lang").value].slice(1),box)}
+if(r.validator){el("h3","Domain & mail safety",box);show(r.validator,box)}
+el("h3","Breaches",box);show(r.breaches,box);
+if(r.completeness){el("h3","Scan details",box);show(r.completeness,box)}
+el("h3","Fix it",box);show(T[$("lang").value].slice(1),box)}
 catch(e){box.textContent="";throw e}});
 on("hist",async()=>{$("history").textContent="";show(await api("/api/history"),$("history"))});
 on("clear",async()=>{await api("/api/history","DELETE");$("history").textContent="History deleted."});
