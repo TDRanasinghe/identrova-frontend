@@ -25,34 +25,58 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font:14.5px/
 a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
 button,input,select,textarea{font:inherit;color:var(--text);background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:10px 13px;transition:border-color .15s,background .15s,transform .12s,box-shadow .15s}
 input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(56,189,248,.16)}
-button{cursor:pointer;font-weight:600}
-button:hover{border-color:var(--accent)}
-button:active{transform:translateY(1px)}
+button{cursor:pointer;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button:hover:not(:disabled){border-color:var(--accent)}
+button:disabled{opacity:.65;cursor:not-allowed}
+button:active:not(:disabled){transform:translateY(1px)}
 .btn-primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#041522;border:none}
-.btn-primary:hover{filter:brightness(1.06)}
+.btn-primary:hover:not(:disabled){filter:brightness(1.06)}
 .btn-danger{background:transparent;border-color:var(--bad);color:var(--bad)}
-.btn-danger:hover{background:rgba(239,68,68,.1)}
+.btn-danger:hover:not(:disabled){background:rgba(239,68,68,.1)}
 .btn-ghost{background:transparent;border:1px solid var(--border)}
+.btn-link{background:none;border:none;color:var(--accent);padding:0;font-size:13px;font-weight:600}
 [hidden]{display:none!important}
 
-/* Brand mark (crisp vector SVG) */
+/* Spinner */
+.spinner{width:15px;height:15px;border:2px solid currentColor;border-top-color:transparent;border-radius:50%;animation:spin .7s linear infinite;display:inline-block}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* Logo images (logo-light.jpg & logo-dark.jpg) */
 .brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.3px;font-size:19px;color:var(--text);user-select:none}
-.brand svg{width:34px;height:34px;flex-shrink:0}
-.brand-lg{font-size:24px}
-.brand-lg svg{width:42px;height:42px}
-.brand span.sub{display:block;font-size:10px;font-weight:600;letter-spacing:1.8px;color:var(--muted);text-transform:uppercase;margin-top:-3px}
+.brand-logo{height:38px;width:auto;max-width:190px;object-fit:contain;border-radius:8px;display:block}
+[data-theme="dark"] .logo-for-light{display:none}
+[data-theme="light"] .logo-for-dark{display:none}
 
-/* Sleek segmented Sun/Moon theme switch */
-.theme-switch{display:inline-flex;align-items:center;background:var(--surface2);border:1px solid var(--border);border-radius:999px;padding:3px;gap:2px;cursor:pointer}
-.theme-switch button{border:none;background:transparent;padding:5px 10px;border-radius:999px;display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--muted)}
+/* Theme switch */
+.theme-switch{display:inline-flex;align-items:center;background:var(--surface2);border:1px solid var(--border);border-radius:999px;padding:3px;gap:2px}
+.theme-switch button{border:none;background:transparent;padding:5px 10px;border-radius:999px;font-size:12px;color:var(--muted)}
 .theme-switch button.active{background:var(--surface);color:var(--text);box-shadow:0 2px 6px rgba(0,0,0,.18)}
-.theme-switch svg{width:14px;height:14px}
 
-/* Layout */
+/* Auth screen */
+.auth-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(circle at top right, rgba(56,189,248,.12), transparent 45%), var(--bg)}
+.auth-card{width:100%;max-width:450px;background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:28px;box-shadow:var(--shadow)}
+.auth-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--surface2);padding:4px;border-radius:12px;margin-bottom:18px;border:1px solid var(--border)}
+.auth-tabs button{border:none;background:transparent;color:var(--muted);padding:9px 10px;border-radius:9px;font-size:13.5px}
+.auth-tabs button.active{background:var(--surface);color:var(--text);box-shadow:0 2px 8px rgba(0,0,0,.18)}
+
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:13px}
+.field label{font-size:12.5px;color:var(--muted);font-weight:600}
+.pw-wrap{position:relative;display:flex}
+.pw-wrap input{width:100%;padding-right:64px}
+.pw-toggle{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:transparent;border:none;color:var(--muted);font-size:12px;padding:4px 8px}
+
+.divider{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:12px;margin:16px 0}
+.divider::before,.divider::after{content:"";flex:1;height:1px;background:var(--border)}
+
+/* 6-digit OTP inputs */
+.otp-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:14px 0 18px}
+.otp-digit{text-align:center;font-size:22px;font-weight:800;padding:12px 0;border-radius:10px}
+
+/* App Shell */
 .shell{display:grid;grid-template-columns:256px 1fr;min-height:100vh}
 .sidebar{background:var(--surface);border-right:1px solid var(--border);padding:20px 16px;display:flex;flex-direction:column;gap:16px;position:sticky;top:0;height:100vh}
 .nav{display:flex;flex-direction:column;gap:5px;margin-top:6px}
-.nav button{text-align:left;background:transparent;border:1px solid transparent;color:var(--muted);padding:10px 12px;border-radius:10px;display:flex;align-items:center;gap:10px;font-weight:600}
+.nav button{justify-content:flex-start;background:transparent;border:1px solid transparent;color:var(--muted);padding:10px 12px;border-radius:10px}
 .nav button.active,.nav button:hover{background:var(--surface2);color:var(--text);border-color:var(--border)}
 .nav button.active{color:var(--accent)}
 .side-foot{margin-top:auto;display:flex;flex-direction:column;gap:10px;font-size:12.5px;color:var(--muted)}
@@ -69,23 +93,19 @@ button:active{transform:translateY(1px)}
 .grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 
-/* Auth screen */
-.auth-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(circle at top right, rgba(56,189,248,.1), transparent 45%), var(--bg)}
-.auth-card{width:100%;max-width:440px;background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:30px;box-shadow:var(--shadow)}
-.field{display:flex;flex-direction:column;gap:6px;margin-bottom:13px}
-.field label{font-size:12.5px;color:var(--muted);font-weight:600}
+.msg{padding:11px 14px;border-radius:10px;background:rgba(56,189,248,.12);border:1px solid var(--accent);margin-bottom:14px;font-size:13.5px;line-height:1.45}
+.msg.err{background:rgba(239,68,68,.12);border-color:var(--bad);color:var(--bad)}
+.msg.ok{background:rgba(16,185,129,.12);border-color:var(--good);color:var(--good)}
 
-/* Scanner controls */
 .opts{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:14px;margin-top:14px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:7px}
-.chip{padding:6px 12px;border-radius:999px;border:1px solid var(--border);background:var(--surface);font-size:12.5px;cursor:pointer;color:var(--muted);user-select:none}
+.chip{padding:6px 12px;border-radius:999px;border:1px solid var(--border);background:var(--surface);font-size:12.5px;color:var(--muted)}
 .chip.on{border-color:var(--accent);background:rgba(56,189,248,.14);color:var(--text)}
 .chip.off{border-color:var(--bad);background:rgba(239,68,68,.12);color:var(--bad);text-decoration:line-through}
 .toggle{display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:13.5px}
 .slider-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:10px}
 input[type=range]{flex:1;min-width:150px;accent-color:var(--accent)}
 
-/* Results */
 .gauge-box{display:flex;align-items:center;gap:20px;flex-wrap:wrap;margin-bottom:12px}
 .stat{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:14px}
 .stat .k{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;font-weight:700}
@@ -94,9 +114,6 @@ input[type=range]{flex:1;min-width:150px;accent-color:var(--accent)}
 .profile-avatar{width:42px;height:42px;border-radius:10px;background:var(--surface3);object-fit:cover;flex-shrink:0}
 .bar-bg{height:9px;border-radius:999px;background:var(--surface3);overflow:hidden;margin:8px 0}
 .bar-fill{height:100%;background:linear-gradient(90deg,var(--good),var(--accent));transition:width .35s ease}
-.msg{padding:11px 14px;border-radius:10px;background:rgba(56,189,248,.12);border:1px solid var(--accent);margin-bottom:14px;font-size:13.5px}
-.msg.err{background:rgba(239,68,68,.12);border-color:var(--bad);color:var(--bad)}
-.msg.ok{background:rgba(16,185,129,.12);border-color:var(--good);color:var(--good)}
 table{width:100%;border-collapse:collapse;font-size:13.5px}
 th,td{text-align:left;padding:10px;border-bottom:1px solid var(--border)}
 th{color:var(--muted);font-size:11.5px;text-transform:uppercase;letter-spacing:.5px}
@@ -117,59 +134,102 @@ th{color:var(--muted);font-size:11.5px;text-transform:uppercase;letter-spacing:.
 </head>
 <body>
 
+<!-- AUTH SCREEN -->
 <div id="authScreen" class="auth-wrap">
   <div class="auth-card">
     <div class="row" style="justify-content:space-between;margin-bottom:18px">
-      <div class="brand brand-lg">
-        <svg viewBox="0 0 40 40" fill="none" aria-hidden="true">
-          <defs>
-            <linearGradient id="idGrad1" x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#6366f1"/>
-            </linearGradient>
-          </defs>
-          <path d="M20 3L6 9v10.5c0 8.9 5.9 16.9 14 19.5 8.1-2.6 14-10.6 14-19.5V9L20 3z" stroke="url(#idGrad1)" stroke-width="2.6" fill="rgba(56,189,248,0.1)"/>
-          <path d="M20 12v16M16 14h8M16 26h8" stroke="url(#idGrad1)" stroke-width="2.6" stroke-linecap="round"/>
-        </svg>
-        <div>IDENTROVA<span class="sub">Security Intelligence</span></div>
+      <div class="brand">
+        <img src="logo-dark.jpg" alt="Identrova" class="brand-logo logo-for-dark">
+        <img src="logo-light.jpg" alt="Identrova" class="brand-logo logo-for-light">
       </div>
       <div class="theme-switch" role="group" aria-label="Theme">
-        <button type="button" data-set-theme="light" title="Light mode">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
-        </button>
-        <button type="button" data-set-theme="dark" title="Dark mode">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-        </button>
+        <button type="button" data-set-theme="light">Light</button>
+        <button type="button" data-set-theme="dark">Dark</button>
       </div>
     </div>
 
-    <p id="authTag" style="color:var(--muted);margin:0 0 18px;font-size:13.5px">Verify your own exposure, DNS security, and public footprint.</p>
-    <div id="authMsg" class="msg" hidden></div>
-    <div class="field"><label>Email address</label><input id="email" type="email" autocomplete="email" placeholder="you@example.com"></div>
-    <div class="field"><label>Password</label><input id="pw" type="password" autocomplete="current-password" placeholder="Enter password"></div>
-    <div class="row" style="margin-top:14px">
-      <button id="btnIn" class="btn-primary" style="flex:1">Sign in</button>
-      <button id="btnUp" style="flex:1">Create account</button>
+    <div id="authTabs" class="auth-tabs">
+      <button type="button" id="tabSignIn" class="active">Sign In</button>
+      <button type="button" id="tabSignUp">Create Account</button>
     </div>
-    <div class="row" style="margin-top:8px">
-      <button id="btnLink" class="btn-ghost" style="flex:1">Send magic link</button>
-      <button id="btnGoogle" class="btn-ghost" style="flex:1">Continue with Google</button>
+
+    <div id="authMsg" class="msg" role="alert" hidden></div>
+
+    <!-- SIGN IN VIEW -->
+    <form id="signInForm">
+      <div class="field">
+        <label for="siEmail">Email address</label>
+        <input id="siEmail" type="email" autocomplete="email" placeholder="you@gmail.com" required>
+      </div>
+      <div class="field">
+        <div class="row" style="justify-content:space-between">
+          <label for="siPw">Password</label>
+          <button type="button" id="btnForgot" class="btn-link">Forgot Password?</button>
+        </div>
+        <div class="pw-wrap">
+          <input id="siPw" type="password" autocomplete="current-password" placeholder="Enter your password" required>
+          <button type="button" class="pw-toggle" data-toggle-pw="siPw">Show</button>
+        </div>
+      </div>
+      <button type="submit" id="btnIn" class="btn-primary" style="width:100%;margin-top:4px">Sign In</button>
+
+      <div class="divider">or continue with</div>
+      <button type="button" id="btnLoginOtp" class="btn-ghost" style="width:100%;margin-bottom:8px">Continue with Email OTP</button>
+      <div class="row" style="width:100%">
+        <button type="button" id="btnGoogle" class="btn-ghost" style="flex:1">Continue with Google</button>
+        <button type="button" id="btnFacebook" class="btn-ghost" style="flex:1">Facebook</button>
+      </div>
+    </form>
+
+    <!-- CREATE ACCOUNT VIEW -->
+    <form id="signUpForm" hidden>
+      <div class="field">
+        <label for="suName">Full Name</label>
+        <input id="suName" type="text" autocomplete="name" placeholder="Thanuja Ranasinghe" required>
+      </div>
+      <div class="field">
+        <label for="suEmail">Email (Gmail)</label>
+        <input id="suEmail" type="email" autocomplete="email" placeholder="you@gmail.com" required>
+      </div>
+      <div class="field">
+        <label for="suPw">Password (min 6 characters)</label>
+        <div class="pw-wrap">
+          <input id="suPw" type="password" autocomplete="new-password" minlength="6" placeholder="Create a strong password" required>
+          <button type="button" class="pw-toggle" data-toggle-pw="suPw">Show</button>
+        </div>
+      </div>
+      <button type="submit" id="btnUp" class="btn-primary" style="width:100%;margin-top:4px">Create Account & Send OTP</button>
+    </form>
+
+    <!-- 6-DIGIT OTP VERIFICATION VIEW -->
+    <div id="otpView" hidden>
+      <h3 style="margin:0 0 6px">Verify your email</h3>
+      <p style="margin:0 0 10px;color:var(--muted);font-size:13.5px">
+        Enter the 6-digit code sent to <strong id="otpEmailLabel"></strong>.
+      </p>
+      <div class="otp-grid" id="otpGrid">
+        <input class="otp-digit" inputmode="numeric" pattern="[0-9]*" maxlength="1" aria-label="Digit 1">
+        <input class="otp-digit" inputmode="numeric" pattern="[0-9]*" maxlength="1" aria-label="Digit 2">
+        <input class="otp-digit" inputmode="numeric" pattern="[0-9]*" maxlength="1" aria-label="Digit 3">
+        <input class="otp-digit" inputmode="numeric" pattern="[0-9]*" maxlength="1" aria-label="Digit 4">
+        <input class="otp-digit" inputmode="numeric" pattern="[0-9]*" maxlength="1" aria-label="Digit 5">
+        <input class="otp-digit" inputmode="numeric" pattern="[0-9]*" maxlength="1" aria-label="Digit 6">
+      </div>
+      <button type="button" id="btnVerifyOtp" class="btn-primary" style="width:100%;margin-bottom:10px">Verify & Sign In</button>
+      <div class="row" style="justify-content:space-between">
+        <button type="button" id="btnResendOtp" class="btn-ghost" disabled>Resend Code (60s)</button>
+        <button type="button" id="btnChangeEmail" class="btn-link">Change Email</button>
+      </div>
     </div>
   </div>
 </div>
 
+<!-- MAIN APP SHELL -->
 <div id="appShell" class="shell" hidden>
   <aside class="sidebar">
     <div class="brand">
-      <svg viewBox="0 0 40 40" fill="none" aria-hidden="true">
-        <defs>
-          <linearGradient id="idGrad2" x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#6366f1"/>
-          </linearGradient>
-        </defs>
-        <path d="M20 3L6 9v10.5c0 8.9 5.9 16.9 14 19.5 8.1-2.6 14-10.6 14-19.5V9L20 3z" stroke="url(#idGrad2)" stroke-width="2.6" fill="rgba(56,189,248,0.1)"/>
-        <path d="M20 12v16M16 14h8M16 26h8" stroke="url(#idGrad2)" stroke-width="2.6" stroke-linecap="round"/>
-      </svg>
-      <div>IDENTROVA<span class="sub">Security Intelligence</span></div>
+      <img src="logo-dark.jpg" alt="Identrova" class="brand-logo logo-for-dark">
+      <img src="logo-light.jpg" alt="Identrova" class="brand-logo logo-for-light">
     </div>
 
     <div class="nav">
@@ -193,8 +253,8 @@ th{color:var(--muted);font-size:11.5px;text-transform:uppercase;letter-spacing:.
         <option value="si">සිංහල</option>
         <option value="ta">தமிழ்</option>
       </select>
-      <button id="btnOut" class="btn-ghost" type="button">Sign out</button>
-      <button id="btnDel" class="btn-danger" type="button">Delete account</button>
+      <button id="btnOut" class="btn-ghost" type="button">Log Out</button>
+      <button id="btnDel" class="btn-danger" type="button">Delete Account</button>
     </div>
   </aside>
 
@@ -301,7 +361,15 @@ th{color:var(--muted);font-size:11.5px;text-transform:uppercase;letter-spacing:.
 const API = "https://identrova-backend.onrender.com";
 const SUPABASE_URL = "https://akvczwvjsvzvbedfwvrr.supabase.co";
 const SUPABASE_KEY = "sb_publishable_LLrbsIncvbFYvTcsEObyEw_pQbgFhDZ";
-const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const REDIRECT_URL = location.origin + location.pathname;
+
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+  auth: {
+    persistSession: true,
+    autoRefreshToken: true,
+    detectSessionInUrl: true,
+  }
+});
 
 const T = {
   en: ["Verify your own exposure, DNS security, and public footprint."],
@@ -321,6 +389,7 @@ const el = (tag, text, parent, cls) => {
   if (parent) parent.append(e);
   return e;
 };
+
 function say(text, kind = "info") {
   const m = $("authScreen").hidden ? $("msg") : $("authMsg");
   m.textContent = text;
@@ -328,27 +397,306 @@ function say(text, kind = "info") {
   m.hidden = !text;
 }
 
-/* Theme switcher */
+function setLoading(btn, loading, label) {
+  if (!btn) return;
+  if (loading) {
+    btn.dataset.origText = btn.textContent;
+    btn.disabled = true;
+    btn.innerHTML = `<span class="spinner"></span> ${label || "Please wait…"}`;
+  } else {
+    btn.disabled = false;
+    btn.textContent = btn.dataset.origText || btn.textContent;
+  }
+}
+
+/* Theme */
 function applyTheme(t) {
   document.documentElement.setAttribute("data-theme", t);
   localStorage.setItem("identrova_theme", t);
-  document.querySelectorAll("[data-set-theme]").forEach(b => {
-    b.classList.toggle("active", b.dataset.setTheme === t);
-  });
+  document.querySelectorAll("[data-set-theme]").forEach(b => b.classList.toggle("active", b.dataset.setTheme === t));
 }
 applyTheme(localStorage.getItem("identrova_theme") || "dark");
-document.querySelectorAll("[data-set-theme]").forEach(b => {
-  b.onclick = () => applyTheme(b.dataset.setTheme);
+document.querySelectorAll("[data-set-theme]").forEach(b => b.onclick = () => applyTheme(b.dataset.setTheme));
+
+/* Password show/hide toggles */
+document.querySelectorAll("[data-toggle-pw]").forEach(btn => {
+  btn.onclick = () => {
+    const inp = $(btn.dataset.togglePw);
+    const show = inp.type === "password";
+    inp.type = show ? "text" : "password";
+    btn.textContent = show ? "Hide" : "Show";
+  };
 });
 
-/* Language */
-$("lang").onchange = () => {
-  const txt = T[$("lang").value][0];
-  $("tag").textContent = txt;
-  $("authTag").textContent = txt;
+/* Auth tab switching */
+let otpEmail = "";
+let otpPurpose = "signup";
+let resendTimer = null;
+
+function showAuthTab(tab) {
+  say("");
+  $("otpView").hidden = true;
+  $("authTabs").hidden = false;
+  $("signInForm").hidden = tab !== "signin";
+  $("signUpForm").hidden = tab !== "signup";
+  $("tabSignIn").classList.toggle("active", tab === "signin");
+  $("tabSignUp").classList.toggle("active", tab === "signup");
+}
+$("tabSignIn").onclick = () => showAuthTab("signin");
+$("tabSignUp").onclick = () => showAuthTab("signup");
+
+function startResendCooldown(seconds = 60) {
+  clearInterval(resendTimer);
+  let left = seconds;
+  const btn = $("btnResendOtp");
+  btn.disabled = true;
+  btn.textContent = `Resend Code (${left}s)`;
+  resendTimer = setInterval(() => {
+    left--;
+    if (left <= 0) {
+      clearInterval(resendTimer);
+      btn.disabled = false;
+      btn.textContent = "Resend Code";
+    } else {
+      btn.textContent = `Resend Code (${left}s)`;
+    }
+  }, 1000);
+}
+
+function showOtpView(email, purpose) {
+  otpEmail = email.toLowerCase().trim();
+  otpPurpose = purpose;
+  $("otpEmailLabel").textContent = otpEmail;
+  $("authTabs").hidden = true;
+  $("signInForm").hidden = true;
+  $("signUpForm").hidden = true;
+  $("otpView").hidden = false;
+  otpInputs.forEach(i => i.value = "");
+  otpInputs[0].focus();
+  startResendCooldown(60);
+}
+
+/* 6-digit OTP box behavior (auto-advance, backspace, paste) */
+const otpInputs = [...document.querySelectorAll(".otp-digit")];
+otpInputs.forEach((inp, idx) => {
+  inp.addEventListener("input", () => {
+    inp.value = inp.value.replace(/\D/g, "").slice(-1);
+    if (inp.value && idx < 5) otpInputs[idx + 1].focus();
+  });
+  inp.addEventListener("keydown", e => {
+    if (e.key === "Backspace" && !inp.value && idx > 0) otpInputs[idx - 1].focus();
+  });
+  inp.addEventListener("paste", e => {
+    e.preventDefault();
+    const digits = (e.clipboardData.getData("text") || "").replace(/\D/g, "").slice(0, 6);
+    digits.split("").forEach((d, i) => { if (otpInputs[i]) otpInputs[i].value = d; });
+    if (digits.length === 6) $("btnVerifyOtp").focus();
+    else if (otpInputs[digits.length]) otpInputs[digits.length].focus();
+  });
+});
+
+/* API helper */
+async function publicPost(path, body) {
+  const r = await fetch(API + path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(typeof j.detail === "string" ? j.detail : `Request failed (HTTP ${r.status}).`);
+  return j;
+}
+
+async function api(path, method = "GET", body) {
+  let { data } = await sb.auth.getSession();
+  if (!data.session?.access_token) {
+    const refreshed = await sb.auth.refreshSession();
+    data = refreshed.data;
+  }
+  if (!data.session?.access_token) throw new Error("Session expired. Please sign in again.");
+
+  const r = await fetch(API + path, {
+    method,
+    headers: { Authorization: "Bearer " + data.session.access_token, "Content-Type": "application/json" },
+    body: body ? JSON.stringify(body) : undefined
+  });
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401) {
+    await sb.auth.signOut();
+    $("appShell").hidden = true;
+    $("authScreen").hidden = false;
+    throw new Error(j.detail || "Invalid or expired token. Please sign in again.");
+  }
+  if (!r.ok) throw new Error(typeof j.detail === "string" ? j.detail : `Request failed (HTTP ${r.status}).`);
+  return j;
+}
+
+async function checkHealth() {
+  try {
+    const r = await fetch(API + "/health");
+    if (!r.ok) throw new Error();
+    $("apiDot").className = "dot";
+    $("apiText").textContent = "API Online";
+  } catch {
+    $("apiDot").className = "dot bad";
+    $("apiText").textContent = "API Waking / Offline";
+  }
+}
+
+/* Sign In with Email + Password */
+$("signInForm").onsubmit = async (e) => {
+  e.preventDefault();
+  say("");
+  const btn = $("btnIn");
+  setLoading(btn, true, "Signing in…");
+  try {
+    const { error } = await sb.auth.signInWithPassword({
+      email: $("siEmail").value.trim(),
+      password: $("siPw").value
+    });
+    if (error) {
+      if (/invalid login/i.test(error.message)) throw new Error("Incorrect email or password.");
+      if (/email not confirmed/i.test(error.message)) throw new Error("Your email is not verified yet. Use 'Continue with Email OTP' to verify.");
+      throw error;
+    }
+  } catch (err) {
+    say(err.message, "err");
+  } finally {
+    setLoading(btn, false);
+  }
 };
 
-/* Navigation */
+/* Forgot Password */
+$("btnForgot").onclick = async () => {
+  const email = $("siEmail").value.trim();
+  if (!email) return say("Enter your email address first, then click Forgot Password.", "err");
+  setLoading($("btnForgot"), true, "Sending…");
+  try {
+    const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: REDIRECT_URL });
+    if (error) throw error;
+    say("Password reset link sent. Check your inbox.", "ok");
+  } catch (err) {
+    say(err.message, "err");
+  } finally {
+    setLoading($("btnForgot"), false);
+  }
+};
+
+/* Passwordless Login via 6-digit Email OTP */
+$("btnLoginOtp").onclick = async () => {
+  const email = $("siEmail").value.trim();
+  if (!email) return say("Enter your email address first to receive a login code.", "err");
+  setLoading($("btnLoginOtp"), true, "Sending code…");
+  try {
+    await publicPost("/auth/send-otp", { email, purpose: "login" });
+    say("6-digit login code sent to your email.", "ok");
+    showOtpView(email, "login");
+  } catch (err) {
+    say(err.message, "err");
+  } finally {
+    setLoading($("btnLoginOtp"), false);
+  }
+};
+
+/* Social Logins */
+$("btnGoogle").onclick = async () => {
+  setLoading($("btnGoogle"), true, "Redirecting…");
+  try {
+    const { error } = await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: REDIRECT_URL } });
+    if (error) throw error;
+  } catch (err) {
+    say(err.message, "err");
+    setLoading($("btnGoogle"), false);
+  }
+};
+$("btnFacebook").onclick = async () => {
+  setLoading($("btnFacebook"), true, "Redirecting…");
+  try {
+    const { error } = await sb.auth.signInWithOAuth({ provider: "facebook", options: { redirectTo: REDIRECT_URL } });
+    if (error) throw error;
+  } catch (err) {
+    say(err.message, "err");
+    setLoading($("btnFacebook"), false);
+  }
+};
+
+/* Create Account + Gmail OTP */
+$("signUpForm").onsubmit = async (e) => {
+  e.preventDefault();
+  say("");
+  const btn = $("btnUp");
+  const full_name = $("suName").value.trim();
+  const email = $("suEmail").value.trim();
+  const password = $("suPw").value;
+  setLoading(btn, true, "Sending OTP…");
+  try {
+    await publicPost("/auth/signup-start", { full_name, email, password });
+    say("6-digit verification code sent! Check your Gmail inbox (and spam folder).", "ok");
+    showOtpView(email, "signup");
+  } catch (err) {
+    say(err.message, "err");
+  } finally {
+    setLoading(btn, false);
+  }
+};
+
+/* Verify 6-digit OTP & Auto Sign-In */
+$("btnVerifyOtp").onclick = async () => {
+  say("");
+  const code = otpInputs.map(i => i.value.trim()).join("");
+  if (code.length !== 6) return say("Please enter all 6 digits of the verification code.", "err");
+  const btn = $("btnVerifyOtp");
+  setLoading(btn, true, "Verifying…");
+  try {
+    const res = await publicPost("/verify-otp", { email: otpEmail, code });
+    const { error } = await sb.auth.verifyOtp({
+      type: res.type || "magiclink",
+      token_hash: res.token_hash,
+    });
+    if (error) throw error;
+    say("Email verified! Signing you in…", "ok");
+  } catch (err) {
+    say(err.message, "err");
+  } finally {
+    setLoading(btn, false);
+  }
+};
+
+$("btnResendOtp").onclick = async () => {
+  say("");
+  const btn = $("btnResendOtp");
+  setLoading(btn, true, "Sending…");
+  try {
+    await publicPost("/auth/send-otp", { email: otpEmail, purpose: otpPurpose });
+    say("A new 6-digit verification code has been sent.", "ok");
+    startResendCooldown(60);
+  } catch (err) {
+    say(err.message, "err");
+    btn.disabled = false;
+    btn.textContent = "Resend Code";
+  }
+};
+
+$("btnChangeEmail").onclick = () => {
+  clearInterval(resendTimer);
+  showAuthTab(otpPurpose === "signup" ? "signup" : "signin");
+};
+
+/* Log Out */
+$("btnOut").onclick = async () => {
+  setLoading($("btnOut"), true, "Signing out…");
+  try {
+    await sb.auth.signOut();
+  } finally {
+    setLoading($("btnOut"), false);
+    $("appShell").hidden = true;
+    $("authScreen").hidden = false;
+    showAuthTab("signin");
+  }
+};
+
+/* Language & Navigation */
+$("lang").onchange = () => { $("tag").textContent = T[$("lang").value][0]; };
 document.querySelectorAll(".nav button[data-tab]").forEach(btn => {
   btn.onclick = () => {
     document.querySelectorAll(".nav button[data-tab]").forEach(b => b.classList.remove("active"));
@@ -358,19 +706,17 @@ document.querySelectorAll(".nav button[data-tab]").forEach(btn => {
   };
 });
 
-/* Timeout & module chips */
+/* Scanner Controls */
 function setTimeoutVal(v) {
   const n = Math.max(1000, Math.min(60000, Number(v) || 10000));
-  $("optTimeout").value = n;
-  $("optTimeoutNum").value = n;
+  $("optTimeout").value = n; $("optTimeoutNum").value = n;
   $("timeoutBadge").textContent = `Timeout: ${n} ms`;
 }
 $("optTimeout").oninput = e => setTimeoutVal(e.target.value);
 $("optTimeoutNum").oninput = e => setTimeoutVal(e.target.value);
 
 function renderChips(tool) {
-  const box = $("moduleChips");
-  box.textContent = "";
+  const box = $("moduleChips"); box.textContent = "";
   (MODULES[tool] || []).forEach(name => {
     if (!chipState[name]) chipState[name] = "default";
     const c = el("button", name, box, "chip" + (chipState[name] === "include" ? " on" : chipState[name] === "exclude" ? " off" : ""));
@@ -398,30 +744,6 @@ $("tool").onchange = () => {
 };
 renderChips("email");
 
-/* Live API helpers (zero fake fallback) */
-async function checkHealth() {
-  try {
-    const r = await fetch(API + "/health");
-    if (!r.ok) throw new Error();
-    $("apiDot").className = "dot";
-    $("apiText").textContent = "API Online";
-  } catch {
-    $("apiDot").className = "dot bad";
-    $("apiText").textContent = "API Waking / Offline";
-  }
-}
-async function api(path, method = "GET", body) {
-  const { data } = await sb.auth.getSession();
-  if (!data.session?.access_token) throw new Error("Session expired. Please sign in again.");
-  const r = await fetch(API + path, {
-    method,
-    headers: { Authorization: "Bearer " + data.session.access_token, "Content-Type": "application/json" },
-    body: body ? JSON.stringify(body) : undefined
-  });
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(typeof j.detail === "string" ? j.detail : `Request failed (HTTP ${r.status}).`);
-  return j;
-}
 async function pwned(p) {
   if (!p) throw new Error("Enter a password to check.");
   const h = [...new Uint8Array(await crypto.subtle.digest("SHA-1", new TextEncoder().encode(p)))]
@@ -430,39 +752,6 @@ async function pwned(p) {
   if (!r.ok) throw new Error("Have I Been Pwned API failed.");
   const line = (await r.text()).split("\n").find(l => l.trim().startsWith(h.slice(5) + ":"));
   return { times_seen_in_breaches: line ? Number(line.split(":")[1].trim()) : 0 };
-}
-
-/* Renderers */
-function renderGauge(score, container) {
-  const r = 44, circ = 2 * Math.PI * r, offset = circ - (score / 100) * circ;
-  const color = score >= 60 ? "var(--bad)" : score >= 30 ? "var(--warn)" : "var(--good)";
-  const wrap = el("div", null, container, "gauge-box");
-  wrap.innerHTML = `<svg width="110" height="110" viewBox="0 0 110 110">
-    <circle cx="55" cy="55" r="${r}" fill="none" stroke="var(--surface3)" stroke-width="11"/>
-    <circle cx="55" cy="55" r="${r}" fill="none" stroke="${color}" stroke-width="11"
-      stroke-dasharray="${circ}" stroke-dashoffset="${offset}" stroke-linecap="round"
-      transform="rotate(-90 55 55)"/>
-    <text x="55" y="61" text-anchor="middle" fill="var(--text)" font-size="22" font-weight="800">${score}</text>
-  </svg>`;
-  const info = el("div", null, wrap);
-  el("h3", "Exposure Score", info);
-  el("div", `Risk: ${score >= 60 ? "High" : score >= 30 ? "Moderate" : "Low"} (${score}/100)`, info).style.color = "var(--muted)";
-}
-function renderCompleteness(comp, container) {
-  if (!comp) return;
-  const run = comp.modules_run || [], skip = comp.modules_skipped || [];
-  const total = run.length + skip.length || 1;
-  const pct = Math.round((run.length / total) * 100);
-  const box = el("div", null, container, "stat");
-  box.style.marginTop = "14px";
-  el("div", `Module Coverage — ${run.length}/${total} ran (${pct}%) · ${comp.timeout_ms}ms`, box, "k");
-  const bg = el("div", null, box, "bar-bg");
-  const fill = el("div", null, bg, "bar-fill");
-  fill.style.width = pct + "%";
-  const detail = el("div", null, box);
-  detail.style.fontSize = "12.5px";
-  el("span", "Ran: " + (run.join(", ") || "none") + "   ", detail);
-  if (skip.length) el("span", "Skipped: " + skip.join(", "), detail).style.color = "var(--warn)";
 }
 function showGeneric(v, box) {
   if (v === null || typeof v !== "object") {
@@ -478,13 +767,11 @@ function showGeneric(v, box) {
   }
 }
 
-/* Run scan */
 $("btnRun").onclick = async () => {
   say("");
   const t = $("tool").value, v = $("target").value.trim(), box = $("result");
-  box.className = "";
-  box.textContent = "Querying live APIs…";
-  $("btnRun").disabled = true;
+  box.className = ""; box.textContent = "Querying live APIs…";
+  setLoading($("btnRun"), true, "Scanning…");
   try {
     const payload = { target: v };
     if (t === "email" || t === "username") {
@@ -500,93 +787,21 @@ $("btnRun").onclick = async () => {
     }
     const r = t === "password" ? await pwned(v) : await api("/api/check/" + t, "POST", payload);
     box.textContent = "";
-    if (t === "email") {
-      renderGauge(r.exposure_score, box);
-      el("p", r.reason, box).style.color = "var(--muted)";
-      if (r.breaches && r.breaches.length) {
-        const g = el("div", null, box, "grid-3");
-        r.breaches.forEach(b => {
-          const s = el("div", null, g, "stat");
-          el("div", "Breach Source", s, "k");
-          el("div", b, s, "v");
-        });
-      }
-      if (r.validator) {
-        const c = el("div", null, box, "stat");
-        c.style.marginTop = "14px";
-        el("div", "Domain DNS & Mail Safety", c, "k");
-        showGeneric(r.validator, c);
-      }
-      renderCompleteness(r.completeness, box);
-    } else if (t === "username") {
-      el("p", r.note, box).style.color = "var(--muted)";
-      if (!r.profiles || !r.profiles.length) {
-        el("div", "No matching public profiles were returned by the active modules.", box, "empty-state");
-      } else {
-        const g = el("div", null, box, "grid-2");
-        r.profiles.forEach(p => {
-          const pc = el("div", null, g, "profile-card");
-          if (p.avatar) {
-            const img = el("img", null, pc, "profile-avatar");
-            img.src = p.avatar; img.alt = p.site;
-          }
-          const info = el("div", null, pc);
-          el("div", p.site + (p.name ? ` · ${p.name}` : ""), info).style.fontWeight = "700";
-          const a = el("a", p.url, info); a.href = p.url; a.target = "_blank"; a.rel = "noopener";
-        });
-      }
-      renderCompleteness(r.completeness, box);
-    } else {
-      showGeneric(r, box);
-    }
+    showGeneric(r, box);
   } catch (e) {
-    box.textContent = "";
-    say(e.message, "err");
+    box.textContent = ""; say(e.message, "err");
   } finally {
-    $("btnRun").disabled = false;
+    setLoading($("btnRun"), false);
   }
 };
 
-/* Auth actions */
-$("btnIn").onclick = async () => {
-  try {
-    const r = await sb.auth.signInWithPassword({ email: $("email").value.trim(), password: $("pw").value });
-    if (r.error) throw r.error;
-  } catch (e) { say(e.message, "err"); }
-};
-$("btnUp").onclick = async () => {
-  try {
-    const r = await sb.auth.signUp({ email: $("email").value.trim(), password: $("pw").value, options: { emailRedirectTo: location.origin + location.pathname } });
-    if (r.error) throw r.error;
-    say("Check your inbox to confirm your email address.", "ok");
-  } catch (e) { say(e.message, "err"); }
-};
-$("btnLink").onclick = async () => {
-  try {
-    const r = await sb.auth.signInWithOtp({ email: $("email").value.trim(), options: { emailRedirectTo: location.origin + location.pathname } });
-    if (r.error) throw r.error;
-    say("Sign-in magic link sent to your email.", "ok");
-  } catch (e) { say(e.message, "err"); }
-};
-$("btnGoogle").onclick = async () => {
-  try {
-    const r = await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin + location.pathname } });
-    if (r.error) throw r.error;
-  } catch (e) { say(e.message, "err"); }
-};
-$("btnOut").onclick = async () => {
-  await sb.auth.signOut();
-  $("appShell").hidden = true;
-  $("authScreen").hidden = false;
-};
+/* Account Delete, History, Support, Admin */
 let delArmed = false;
 $("btnDel").onclick = async () => {
-  if (!delArmed) { delArmed = true; return say("Click Delete account again to permanently remove your account.", "err"); }
+  if (!delArmed) { delArmed = true; return say("Click Delete Account again to permanently remove your account.", "err"); }
   await api("/api/account", "DELETE");
   $("btnOut").click();
 };
-
-/* History, Support, Admin */
 $("btnHist").onclick = async () => {
   try {
     const rows = await api("/api/history");
@@ -594,17 +809,12 @@ $("btnHist").onclick = async () => {
     if (!rows.length) return el("div", "No scan history yet.", out, "empty-state");
     const t = el("table", null, out);
     t.innerHTML = "<tr><th>Module</th><th>Target</th><th>Date</th></tr>";
-    rows.forEach(r => {
-      const tr = el("tr", null, t);
-      el("td", r.module, tr); el("td", r.target, tr); el("td", new Date(r.created_at).toLocaleString(), tr);
-    });
+    rows.forEach(r => { const tr = el("tr", null, t); el("td", r.module, tr); el("td", r.target, tr); el("td", new Date(r.created_at).toLocaleString(), tr); });
   } catch (e) { say(e.message, "err"); }
 };
 $("btnClear").onclick = async () => {
-  try {
-    await api("/api/history", "DELETE");
-    $("historyOut").textContent = "History cleared.";
-  } catch (e) { say(e.message, "err"); }
+  try { await api("/api/history", "DELETE"); $("historyOut").textContent = "History cleared."; }
+  catch (e) { say(e.message, "err"); }
 };
 $("btnSend").onclick = async () => {
   const s = $("subject").value.trim(), m = $("body").value.trim();
@@ -631,21 +841,30 @@ $("btnLoadAdmin").onclick = async () => {
   } catch (e) { say(e.message, "err"); }
 };
 
+/* Session Boot & Listener */
+async function enterApp(session) {
+  if (!session) return;
+  try {
+    const m = await api("/api/me");
+    $("authScreen").hidden = true;
+    $("appShell").hidden = false;
+    $("whoBadge").textContent = `${m.email} (${m.plan})`;
+    $("navAdmin").hidden = m.role !== "admin";
+    checkHealth();
+  } catch (e) {
+    say(e.message, "err");
+  }
+}
+
 sb.auth.onAuthStateChange((_, s) => {
-  if (!s) return;
-  setTimeout(async () => {
-    try {
-      const m = await api("/api/me");
-      $("authScreen").hidden = true;
-      $("appShell").hidden = false;
-      $("whoBadge").textContent = `${m.email} (${m.plan})`;
-      $("navAdmin").hidden = m.role !== "admin";
-      checkHealth();
-    } catch (e) {
-      say(e.message, "err");
-    }
-  });
+  if (s) setTimeout(() => enterApp(s), 0);
 });
+
+// Restore session automatically on page refresh
+(async () => {
+  const { data } = await sb.auth.getSession();
+  if (data.session) await enterApp(data.session);
+})();
 </script>
 </body>
 </html>
