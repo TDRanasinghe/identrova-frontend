@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Identrova | Cybersecurity Intelligence</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #070b14;
+      --bg-elevated: rgba(15, 23, 42, 0.78);
+      --bg-card: rgba(17, 25, 45, 0.68);
+      --border: rgba(148, 163, 184, 0.14);
+      --border-strong: rgba(56, 189, 248, 0.36);
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #f43f5e;
+      --shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+      --radius: 18px;
+      --transition: 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    html[data-theme="light"] {
+      --bg: #f4f7fb;
+      --bg-elevated: rgba(255, 255, 255, 0.9);
+      --bg-card: rgba(255, 255, 255, 0.92);
+      --border: rgba(15, 23, 42, 0.09);
+      --border-strong: rgba(2, 132, 199, 0.38);
+      --text: #0f172a;
+      --text-muted: #475569;
+      --accent: #0284c7;
+      --accent-2: #4f46e5;
+      --shadow: 0 18px 40px rgba(15, 23, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+      transition: background var(--transition), color var(--transition);
+    }
+
+    .ambient-bg {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      overflow: hidden;
+      pointer-events: none;
+    }
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(115px);
+      opacity: 0.22;
+      animation: floatOrb 18s ease-in-out infinite alternate;
+    }
+    .orb-1 { width: 480px; height: 480px; background: var(--accent); top: -140px; left: -100px; }
+    .orb-2 { width: 420px; height: 420px; background: var(--accent-2); bottom: -140px; right: -80px; animation-delay: -6s; }
+    @keyframes floatOrb {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(60px, 40px) scale(1.12); }
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      backdrop-filter: blur(18px);
+      background: var(--bg-elevated);
+      border-bottom: 1px solid var(--border);
+      transition: background var(--transition), border-color var(--transition);
+    }
+    .nav-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    /* Separate Visible Brand Logo (swaps automatically with theme) */
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: var(--text);
+    }
+    .brand-logo-wrap {
+      position: relative;
+      height: 46px;
+      width: 46px;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .brand-logo-wrap img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: opacity 0.3s ease;
+    }
+    .logo-dark { opacity: 1; }
+    .logo-light { opacity: 0; }
+    html[data-theme="light"] .logo-dark { opacity: 0; }
+    html[data-theme="light"] .logo-light { opacity: 1; }
+
+    .brand-title {
+      font-weight: 800;
+      font-size: 1.15rem;
+      letter-spacing: -0.02em;
+      background: linear-gradient(90deg, var(--text), var(--accent));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .brand-sub { font-size: 0.7rem; color: var(--text-muted); font-weight: 500; display: block; margin-top: -1px; }
+
+    /* Original Moon / Sun Theme Toggle Button */
+    .theme-toggle-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 13px;
+      border: 1px solid var(--border-strong);
+      background: linear-gradient(135deg, rgba(56,189,248,0.16), rgba(129,140,248,0.16));
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      color: var(--accent);
+      transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow var(--transition), background var(--transition);
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.14);
+      position: relative;
+      overflow: hidden;
+    }
+    .theme-toggle-btn:hover {
+      transform: scale(1.08) rotate(-6deg);
+      box-shadow: 0 0 26px rgba(56, 189, 248, 0.34);
+    }
+    .theme-toggle-btn:active { transform: scale(0.95); }
+    .theme-toggle-btn svg {
+      width: 21px;
+      height: 21px;
+      transition: transform 0.45s ease, opacity 0.3s ease;
+    }
+    .icon-sun { position: absolute; opacity: 0; transform: rotate(-90deg) scale(0.5); }
+    .icon-moon { position: absolute; opacity: 1; transform: rotate(0deg) scale(1); }
+    html[data-theme="light"] .icon-sun { opacity: 1; transform: rotate(0deg) scale(1); }
+    html[data-theme="light"] .icon-moon { opacity: 0; transform: rotate(90deg) scale(0.5); }
+
+    .nav-actions { display: flex; align-items: center; gap: 10px; }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-muted);
+    }
+    .dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--success);
+      box-shadow: 0 0 10px var(--success);
+      animation: pulseDot 2s infinite;
+    }
+    .dot.offline { background: var(--warning); box-shadow: 0 0 10px var(--warning); }
+    @keyframes pulseDot {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.35); opacity: 0.65; }
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border-radius: 12px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff;
+      box-shadow: 0 8px 24px rgba(56, 189, 248, 0.28);
+    }
+    .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 12px 30px rgba(56, 189, 248, 0.42); }
+    .btn-ghost {
+      background: var(--bg-card);
+      border-color: var(--border);
+      color: var(--text);
+    }
+    .btn-ghost:hover { border-color: var(--border-strong); background: rgba(56, 189, 248, 0.08); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+
+    .container { max-width: 1180px; margin: 0 auto; padding: 28px 20px 60px; }
+    .view { display: none; animation: fadeSlideUp 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
+    .view.active { display: block; }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 32px;
+      align-items: center;
+      margin-top: 24px;
+    }
+    @media (max-width: 900px) { .hero-grid { grid-template-columns: 1fr; } }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--accent);
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      margin-bottom: 18px;
+    }
+    .hero-h1 {
+      font-size: clamp(2.1rem, 4.5vw, 3.4rem);
+      font-weight: 800;
+      line-height: 1.1;
+      letter-spacing: -0.03em;
+      margin-bottom: 16px;
+    }
+    .gradient-text {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .hero-p { font-size: 1.02rem; color: var(--text-muted); line-height: 1.65; max-width: 540px; margin-bottom: 26px; }
+    .feature-pills { display: flex; flex-wrap: wrap; gap: 10px; }
+    .fpill {
+      padding: 8px 14px;
+      border-radius: 12px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      backdrop-filter: blur(20px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 26px;
+      box-shadow: var(--shadow);
+      transition: transform var(--transition), border-color var(--transition), background var(--transition);
+    }
+    .card:hover { border-color: var(--border-strong); }
+
+    label { display: block; font-size: 0.8rem; font-weight: 600; color: var(--text-muted); margin-bottom: 6px; }
+    input, textarea, select {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.35);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.92rem;
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    html[data-theme="light"] input, html[data-theme="light"] textarea, html[data-theme="light"] select {
+      background: rgba(255, 255, 255, 0.9);
+    }
+    input:focus, textarea:focus, select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.16);
+    }
+    .field { margin-bottom: 14px; }
+    .divider {
+      display: flex; align-items: center; gap: 12px; margin: 18px 0;
+      color: var(--text-muted); font-size: 0.76rem;
+    }
+    .divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+    .social-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    .workspace-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+    .quota-bar-wrap {
+      display: flex; align-items: center; gap: 12px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      padding: 10px 16px;
+      border-radius: 14px;
+    }
+    .quota-track { width: 120px; height: 8px; border-radius: 99px; background: rgba(148,163,184,0.2); overflow: hidden; }
+    .quota-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width 0.6s ease; }
+
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 22px;
+      padding: 6px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+    }
+    .tab-btn {
+      padding: 9px 16px;
+      border-radius: 11px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-weight: 600;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+    .tab-btn:hover { color: var(--text); }
+    .tab-btn.active {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff;
+      box-shadow: 0 6px 18px rgba(56, 189, 248, 0.28);
+    }
+
+    .panel { display: none; animation: fadeSlideUp 0.35s ease; }
+    .panel.active { display: block; }
+
+    .result-box {
+      margin-top: 18px;
+      padding: 18px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: rgba(2, 6, 23, 0.55);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.82rem;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 360px;
+      overflow-y: auto;
+      display: none;
+    }
+    html[data-theme="light"] .result-box { background: #0f172a; color: #e2e8f0; }
+    .result-box.show { display: block; animation: fadeSlideUp 0.3s ease; }
+
+    .pricing-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; margin-top: 18px; }
+    .price-tag { font-size: 2rem; font-weight: 800; margin: 10px 0; }
+    .price-tag span { font-size: 0.9rem; color: var(--text-muted); font-weight: 500; }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 100;
+      padding: 12px 18px;
+      border-radius: 13px;
+      background: var(--bg-elevated);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      font-size: 0.86rem;
+      font-weight: 600;
+      box-shadow: var(--shadow);
+      transform: translateY(100px);
+      opacity: 0;
+      transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .toast.show { transform: translateY(0); opacity: 1; }
+
+    .spinner {
+      width: 16px; height: 16px;
+      border: 2.5px solid rgba(255,255,255,0.35);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 18px; }
+  </style>
+</head>
+<body>
+  <div class="ambient-bg">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+  </div>
+
+  <header>
+    <div class="nav-inner">
+      <!-- Visible Brand Logo (swaps automatically between dark and light logo) -->
+      <div class="brand">
+        <div class="brand-logo-wrap">
+          <img src="logo-dark.jpg" alt="Identrova Dark Logo" class="logo-dark" />
+          <img src="logo-light.jpg" alt="Identrova Light Logo" class="logo-light" />
+        </div>
+        <div>
+          <span class="brand-title">Identrova</span>
+          <span class="brand-sub">Cybersecurity Intelligence</span>
+        </div>
+      </div>
+
+      <div class="nav-actions">
+        <div class="status-pill" id="apiStatus">
+          <span class="dot offline" id="apiDot"></span>
+          <span id="apiStatusText">Connecting…</span>
+        </div>
+        <!-- Original Moon / Sun Theme Toggle Button -->
+        <button id="themeToggle" class="theme-toggle-btn" aria-label="Toggle Theme">
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+          </svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+          </svg>
+        </button>
+        <button class="btn btn-ghost" id="logoutBtn" style="display:none;">Sign Out</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section id="authView" class="view active">
+      <div class="hero-grid">
+        <div>
+          <div class="hero-badge">🛡️ Sri Lanka PDPA Ready • Real Time OSINT</div>
+          <h1 class="hero-h1">Know what’s exposed before <span class="gradient-text">attackers do.</span></h1>
+          <p class="hero-p">
+            Scan email breach footprints, check compromised passwords safely with k anonymity, inspect domain DNS security, and audit username exposure inside one clean workspace.
+          </p>
+          <div class="feature-pills">
+            <span class="fpill">✉️ Breach Intelligence</span>
+            <span class="fpill">🔑 HIBP Password Check</span>
+            <span class="fpill">🌐 DNS / DMARC Audit</span>
+            <span class="fpill">👤 Username Footprint</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 style="font-size:1.25rem; font-weight:700; margin-bottom:6px;" id="authTitle">Sign in to Identrova</h2>
+          <p style="font-size:0.84rem; color:var(--text-muted); margin-bottom:18px;">Access your 2 free email checks and security workspace.</p>
+
+          <div class="field">
+            <label for="authEmail">Email Address</label>
+            <input type="email" id="authEmail" placeholder="you@example.com" />
+          </div>
+          <div class="field">
+            <label for="authPassword">Password</label>
+            <input type="password" id="authPassword" placeholder="••••••••" />
+          </div>
+
+          <button class="btn btn-primary" style="width:100%;" id="authSubmitBtn">Sign In</button>
+          <div style="display:flex; justify-content:space-between; margin-top:12px; font-size:0.8rem;">
+            <a href="#" id="toggleAuthMode" style="color:var(--accent); text-decoration:none; font-weight:600;">Create new account</a>
+            <a href="#" id="sendOtpLink" style="color:var(--text-muted); text-decoration:none;">Send OTP code</a>
+          </div>
+
+          <div class="divider">or continue with</div>
+          <div class="social-row">
+            <button class="btn btn-ghost" id="googleBtn">Google</button>
+            <button class="btn btn-ghost" id="facebookBtn">Facebook</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="appView" class="view">
+      <div class="workspace-header">
+        <div>
+          <h2 style="font-size:1.5rem; font-weight:800;">Security Workspace</h2>
+          <p style="font-size:0.85rem; color:var(--text-muted);" id="userEmailLabel">Loading profile…</p>
+        </div>
+        <div class="quota-bar-wrap">
+          <div>
+            <div style="font-size:0.75rem; color:var(--text-muted); font-weight:600;" id="planBadge">FREE PLAN</div>
+            <div style="font-size:0.88rem; font-weight:700;" id="quotaText">0 / 2 emails used</div>
+          </div>
+          <div class="quota-track"><div class="quota-fill" id="quotaFill" style="width:0%;"></div></div>
+        </div>
+      </div>
+
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="email">✉️ Email Breach</button>
+        <button class="tab-btn" data-tab="password">🔑 Password Check</button>
+        <button class="tab-btn" data-tab="domain">🌐 Domain DNS</button>
+        <button class="tab-btn" data-tab="username">👤 Username</button>
+        <button class="tab-btn" data-tab="support">🎧 Support</button>
+        <button class="tab-btn" data-tab="pricing">⚡ Pro Plan</button>
+        <button class="tab-btn" data-tab="admin">🛠️ Admin</button>
+      </div>
+
+      <div id="panel-email" class="panel active card">
+        <h3 style="margin-bottom:6px;">Email Breach Scanner</h3>
+        <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:16px;">Check if an email address appears in known public data breaches.</p>
+        <div class="field">
+          <input type="email" id="scanEmailInput" placeholder="target@example.com" />
+        </div>
+        <button class="btn btn-primary" id="scanEmailBtn">Run Email Scan</button>
+        <pre class="result-box" id="resEmail"></pre>
+      </div>
+
+      <div id="panel-password" class="panel card">
+        <h3 style="margin-bottom:6px;">Password Exposure Check</h3>
+        <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:16px;">Checked via k anonymity SHA 1 prefix. Your full password never leaves your server.</p>
+        <div class="field">
+          <input type="password" id="scanPasswordInput" placeholder="Enter password to test" />
+        </div>
+        <button class="btn btn-primary" id="scanPasswordBtn">Check Password</button>
+        <pre class="result-box" id="resPassword"></pre>
+      </div>
+
+      <div id="panel-domain" class="panel card">
+        <h3 style="margin-bottom:6px;">Domain and Email Security Audit</h3>
+        <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:16px;">Inspect MX, SPF, and DMARC records for any domain.</p>
+        <div class="field">
+          <input type="text" id="scanDomainInput" placeholder="example.com" />
+        </div>
+        <button class="btn btn-primary" id="scanDomainBtn">Analyze Domain</button>
+        <pre class="result-box" id="resDomain"></pre>
+      </div>
+
+      <div id="panel-username" class="panel card">
+        <h3 style="margin-bottom:6px;">Username Exposure Scanner</h3>
+        <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:16px;">Discover public developer and social profile footprints.</p>
+        <div class="field">
+          <input type="text" id="scanUsernameInput" placeholder="e.g. octocat" />
+        </div>
+        <button class="btn btn-primary" id="scanUsernameBtn">Scan Username</button>
+        <pre class="result-box" id="resUsername"></pre>
+      </div>
+
+      <div id="panel-support" class="panel card">
+        <div class="grid-2">
+          <div>
+            <h3 style="margin-bottom:6px;">Open a Support Ticket</h3>
+            <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:16px;">Need help with a scan or upgrading to Pro?</p>
+            <div class="field">
+              <label>Subject</label>
+              <input type="text" id="ticketSubject" placeholder="e.g. Pro upgrade inquiry" />
+            </div>
+            <div class="field">
+              <label>Message</label>
+              <textarea id="ticketMessage" rows="3" placeholder="Describe how we can help..."></textarea>
+            </div>
+            <button class="btn btn-primary" id="submitTicketBtn">Submit Ticket</button>
+          </div>
+          <div>
+            <h3 style="margin-bottom:6px;">My Tickets</h3>
+            <button class="btn btn-ghost" id="loadTicketsBtn" style="margin-bottom:12px;">Refresh Tickets</button>
+            <pre class="result-box show" id="resTickets" style="max-height:240px;">Click "Refresh Tickets" to load your tickets.</pre>
+          </div>
+        </div>
+      </div>
+
+      <div id="panel-pricing" class="panel">
+        <div class="pricing-grid">
+          <div class="card">
+            <h3>Free Tier</h3>
+            <div class="price-tag">LKR 0 <span>/ month</span></div>
+            <p style="font-size:0.86rem; color:var(--text-muted); line-height:1.7;">
+              • 2 Email Breach Checks<br />
+              • Password Exposure Audits<br />
+              • Domain DNS and Username Scans<br />
+              • Support Helpdesk Access
+            </p>
+          </div>
+          <div class="card" style="border-color: var(--border-strong);">
+            <h3 style="color:var(--accent);">Identrova Pro</h3>
+            <div class="price-tag">LKR 1,950 <span>/ month</span></div>
+            <p style="font-size:0.86rem; color:var(--text-muted); line-height:1.7; margin-bottom:18px;">
+              • Unlimited Email Breach Checks<br />
+              • Priority Scan Queue<br />
+              • Dedicated Support Response<br />
+              • Early Threat Alerts
+            </p>
+            <button class="btn btn-primary" style="width:100%;" id="upgradeProBtn">Request Pro Upgrade</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="panel-admin" class="panel card">
+        <h3 style="margin-bottom:6px;">Admin Overview</h3>
+        <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:14px;">Restricted to administrator accounts.</p>
+        <button class="btn btn-primary" id="loadAdminBtn">Load Admin Overview</button>
+        <pre class="result-box" id="resAdmin"></pre>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const API_BASE = "https://identrova-backend.onrender.com";
+    const SUPABASE_URL = "https://akvczwvjsvzvbedfwvrr.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_LLrbsIncvbFYvTcsEObyEw_pQbgFhDZ";
+
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
+    const htmlEl = document.documentElement;
+    const themeToggle = document.getElementById("themeToggle");
+    const toastEl = document.getElementById("toast");
+
+    const savedTheme = localStorage.getItem("identrova-theme") || "dark";
+    htmlEl.setAttribute("data-theme", savedTheme);
+    themeToggle.addEventListener("click", () => {
+      const next = htmlEl.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      htmlEl.setAttribute("data-theme", next);
+      localStorage.setItem("identrova-theme", next);
+    });
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      setTimeout(() => toastEl.classList.remove("show"), 3200);
+    }
+
+    function setLoading(btn, isLoading, defaultText) {
+      if (isLoading) {
+        btn.disabled = true;
+        btn.dataset.orig = defaultText || btn.textContent;
+        btn.innerHTML = `<span class="spinner"></span> Working…`;
+      } else {
+        btn.disabled = false;
+        btn.textContent = btn.dataset.orig || defaultText;
+      }
+    }
+
+    async function checkHealth() {
+      const dot = document.getElementById("apiDot");
+      const text = document.getElementById("apiStatusText");
+      try {
+        const res = await fetch(`${API_BASE}/health`);
+        if (res.ok) {
+          dot.classList.remove("offline");
+          text.textContent = "API Live";
+        } else {
+          throw new Error();
+        }
+      } catch {
+        dot.classList.add("offline");
+        text.textContent = "Waking API…";
+      }
+    }
+    checkHealth();
+
+    let isSignUp = false;
+    let currentSession = null;
+
+    document.getElementById("toggleAuthMode").addEventListener("click", (e) => {
+      e.preventDefault();
+      isSignUp = !isSignUp;
+      document.getElementById("authTitle").textContent = isSignUp ? "Create your Identrova account" : "Sign in to Identrova";
+      document.getElementById("authSubmitBtn").textContent = isSignUp ? "Create Account" : "Sign In";
+      e.target.textContent = isSignUp ? "Already have an account?" : "Create new account";
+    });
+
+    document.getElementById("authSubmitBtn").addEventListener("click", async () => {
+      const email = document.getElementById("authEmail").value.trim();
+      const password = document.getElementById("authPassword").value;
+      const btn = document.getElementById("authSubmitBtn");
+      if (!email || !password) return showToast("Please enter email and password.");
+
+      setLoading(btn, true);
+      try {
+        const { error } = isSignUp
+          ? await sb.auth.signUp({ email, password })
+          : await sb.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+        showToast(isSignUp ? "Account created! Check your email." : "Welcome back!");
+      } catch (err) {
+        showToast(err.message || "Authentication failed.");
+      } finally {
+        setLoading(btn, false);
+      }
+    });
+
+    document.getElementById("sendOtpLink").addEventListener("click", async (e) => {
+      e.preventDefault();
+      const email = document.getElementById("authEmail").value.trim();
+      if (!email) return showToast("Enter your email address first.");
+      try {
+        const res = await fetch(`${API_BASE}/api/otp/send`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email })
+        });
+        const data = await res.json();
+        showToast(res.ok ? "OTP sent to your email!" : (data.detail || "Could not send OTP."));
+      } catch {
+        showToast("API is waking up, try again in 15s.");
+      }
+    });
+
+    document.getElementById("googleBtn").addEventListener("click", async () => {
+      await sb.auth.signInWithOAuth({ provider: "google" });
+    });
+    document.getElementById("facebookBtn").addEventListener("click", async () => {
+      await sb.auth.signInWithOAuth({ provider: "facebook" });
+    });
+    document.getElementById("logoutBtn").addEventListener("click", async () => {
+      await sb.auth.signOut();
+      showToast("Signed out.");
+    });
+
+    sb.auth.onAuthStateChange((_event, session) => {
+      currentSession = session;
+      const authView = document.getElementById("authView");
+      const appView = document.getElementById("appView");
+      const logoutBtn = document.getElementById("logoutBtn");
+      if (session) {
+        authView.classList.remove("active");
+        appView.classList.add("active");
+        logoutBtn.style.display = "inline-flex";
+        document.getElementById("userEmailLabel").textContent = session.user.email;
+        loadQuota();
+      } else {
+        appView.classList.remove("active");
+        authView.classList.add("active");
+        logoutBtn.style.display = "none";
+      }
+    });
+
+    async function apiFetch(path, options = {}) {
+      const headers = {
+        "Content-Type": "application/json",
+        ...(currentSession ? { "Authorization": `Bearer ${currentSession.access_token}` } : {}),
+        ...(options.headers || {})
+      };
+      const res = await fetch(`${API_BASE}${path}`, { ...options, headers });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.detail || `Error ${res.status}`);
+      return data;
+    }
+
+    async function loadQuota() {
+      try {
+        const q = await apiFetch("/api/quota");
+        const used = q.used ?? 0;
+        const limit = q.limit ?? 2;
+        document.getElementById("planBadge").textContent = (q.plan || "FREE").toUpperCase() + " PLAN";
+        document.getElementById("quotaText").textContent = `${used} / ${limit} emails used`;
+        document.getElementById("quotaFill").style.width = `${Math.min(100, (used / Math.max(1, limit)) * 100)}%`;
+      } catch (e) {
+        console.log("Quota load:", e.message);
+      }
+    }
+
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(`panel-${btn.dataset.tab}`).classList.add("active");
+      });
+    });
+
+    function showResult(elId, data) {
+      const el = document.getElementById(elId);
+      el.textContent = typeof data === "string" ? data : JSON.stringify(data, null, 2);
+      el.classList.add("show");
+    }
+
+    document.getElementById("scanEmailBtn").addEventListener("click", async () => {
+      const email = document.getElementById("scanEmailInput").value.trim();
+      const btn = document.getElementById("scanEmailBtn");
+      if (!email) return showToast("Enter an email address.");
+      setLoading(btn, true);
+      try {
+        const data = await apiFetch("/api/check/email", { method: "POST", body: JSON.stringify({ email }) });
+        showResult("resEmail", data);
+        loadQuota();
+      } catch (e) { showResult("resEmail", e.message); }
+      finally { setLoading(btn, false); }
+    });
+
+    document.getElementById("scanPasswordBtn").addEventListener("click", async () => {
+      const password = document.getElementById("scanPasswordInput").value;
+      const btn = document.getElementById("scanPasswordBtn");
+      if (!password) return showToast("Enter a password.");
+      setLoading(btn, true);
+      try {
+        const data = await apiFetch("/api/check/password", { method: "POST", body: JSON.stringify({ password }) });
+        showResult("resPassword", data);
+      } catch (e) { showResult("resPassword", e.message); }
+      finally { setLoading(btn, false); }
+    });
+
+    document.getElementById("scanDomainBtn").addEventListener("click", async () => {
+      const domain = document.getElementById("scanDomainInput").value.trim();
+      const btn = document.getElementById("scanDomainBtn");
+      if (!domain) return showToast("Enter a domain.");
+      setLoading(btn, true);
+      try {
+        const data = await apiFetch("/api/check/domain", { method: "POST", body: JSON.stringify({ domain }) });
+        showResult("resDomain", data);
+      } catch (e) { showResult("resDomain", e.message); }
+      finally { setLoading(btn, false); }
+    });
+
+    document.getElementById("scanUsernameBtn").addEventListener("click", async () => {
+      const username = document.getElementById("scanUsernameInput").value.trim();
+      const btn = document.getElementById("scanUsernameBtn");
+      if (!username) return showToast("Enter a username.");
+      setLoading(btn, true);
+      try {
+        const data = await apiFetch("/api/check/username", { method: "POST", body: JSON.stringify({ username }) });
+        showResult("resUsername", data);
+      } catch (e) { showResult("resUsername", e.message); }
+      finally { setLoading(btn, false); }
+    });
+
+    document.getElementById("submitTicketBtn").addEventListener("click", async () => {
+      const subject = document.getElementById("ticketSubject").value.trim();
+      const message = document.getElementById("ticketMessage").value.trim();
+      if (!subject || !message) return showToast("Fill in subject and message.");
+      try {
+        await apiFetch("/api/support/tickets", { method: "POST", body: JSON.stringify({ subject, message }) });
+        showToast("Support ticket submitted!");
+        document.getElementById("ticketSubject").value = "";
+        document.getElementById("ticketMessage").value = "";
+      } catch (e) { showToast(e.message); }
+    });
+
+    document.getElementById("loadTicketsBtn").addEventListener("click", async () => {
+      try {
+        const data = await apiFetch("/api/support/my-tickets");
+        showResult("resTickets", data);
+      } catch (e) { showResult("resTickets", e.message); }
+    });
+
+    document.getElementById("upgradeProBtn").addEventListener("click", () => {
+      document.querySelector('[data-tab="support"]').click();
+      document.getElementById("ticketSubject").value = "Pro Plan Upgrade (LKR 1,950/month)";
+      showToast("Fill out your message to request Pro activation.");
+    });
+
+    document.getElementById("loadAdminBtn").addEventListener("click", async () => {
+      try {
+        const data = await apiFetch("/api/admin/overview");
+        showResult("resAdmin", data);
+      } catch (e) { showResult("resAdmin", e.message); }
+    });
+  </script>
+</body>
+</html>
