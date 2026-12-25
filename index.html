@@ -198,7 +198,7 @@ th{color:var(--muted);font-size:11.5px;text-transform:uppercase;letter-spacing:.
           <button type="button" class="pw-toggle" data-toggle-pw="suPw">Show</button>
         </div>
       </div>
-      <button type="submit" id="btnUp" class="btn-primary" style="width:100%;margin-top:4px">Create Account & Send OTP</button>
+      <button type="submit" id="btnUp" class="btn-primary" style="width:100%;margin-top:4px">Create Account</button>
     </form>
 
     <!-- 6-DIGIT OTP VERIFICATION VIEW -->
@@ -496,12 +496,25 @@ otpInputs.forEach((inp, idx) => {
 });
 
 /* API helper */
+function friendlyError(err) {
+  const msg = (err && err.message) ? err.message : String(err || "Unknown error");
+  if (/failed to fetch|networkerror|load failed/i.test(msg)) {
+    return "Cannot reach the backend server (" + API + "). Render may still be waking up or blocking CORS for " + location.origin + ". Please wait 15–30 seconds and try again.";
+  }
+  return msg;
+}
+
 async function publicPost(path, body) {
-  const r = await fetch(API + path, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
+  let r;
+  try {
+    r = await fetch(API + path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+  } catch (e) {
+    throw new Error(friendlyError(e));
+  }
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(typeof j.detail === "string" ? j.detail : `Request failed (HTTP ${r.status}).`);
   return j;
@@ -560,7 +573,7 @@ $("signInForm").onsubmit = async (e) => {
       throw error;
     }
   } catch (err) {
-    say(err.message, "err");
+    say(friendlyError(err), "err");
   } finally {
     setLoading(btn, false);
   }
@@ -576,7 +589,7 @@ $("btnForgot").onclick = async () => {
     if (error) throw error;
     say("Password reset link sent. Check your inbox.", "ok");
   } catch (err) {
-    say(err.message, "err");
+    say(friendlyError(err), "err");
   } finally {
     setLoading($("btnForgot"), false);
   }
@@ -592,7 +605,7 @@ $("btnLoginOtp").onclick = async () => {
     say("6-digit login code sent to your email.", "ok");
     showOtpView(email, "login");
   } catch (err) {
-    say(err.message, "err");
+    say(friendlyError(err), "err");
   } finally {
     setLoading($("btnLoginOtp"), false);
   }
@@ -605,7 +618,7 @@ $("btnGoogle").onclick = async () => {
     const { error } = await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: REDIRECT_URL } });
     if (error) throw error;
   } catch (err) {
-    say(err.message, "err");
+    say(friendlyError(err), "err");
     setLoading($("btnGoogle"), false);
   }
 };
@@ -615,7 +628,7 @@ $("btnFacebook").onclick = async () => {
     const { error } = await sb.auth.signInWithOAuth({ provider: "facebook", options: { redirectTo: REDIRECT_URL } });
     if (error) throw error;
   } catch (err) {
-    say(err.message, "err");
+    say(friendlyError(err), "err");
     setLoading($("btnFacebook"), false);
   }
 };
@@ -634,7 +647,7 @@ $("signUpForm").onsubmit = async (e) => {
     say("6-digit verification code sent! Check your Gmail inbox (and spam folder).", "ok");
     showOtpView(email, "signup");
   } catch (err) {
-    say(err.message, "err");
+    say(friendlyError(err), "err");
   } finally {
     setLoading(btn, false);
   }
@@ -656,7 +669,7 @@ $("btnVerifyOtp").onclick = async () => {
     if (error) throw error;
     say("Email verified! Signing you in…", "ok");
   } catch (err) {
-    say(err.message, "err");
+    say(friendlyError(err), "err");
   } finally {
     setLoading(btn, false);
   }
@@ -671,7 +684,7 @@ $("btnResendOtp").onclick = async () => {
     say("A new 6-digit verification code has been sent.", "ok");
     startResendCooldown(60);
   } catch (err) {
-    say(err.message, "err");
+    say(friendlyError(err), "err");
     btn.disabled = false;
     btn.textContent = "Resend Code";
   }
@@ -789,7 +802,7 @@ $("btnRun").onclick = async () => {
     box.textContent = "";
     showGeneric(r, box);
   } catch (e) {
-    box.textContent = ""; say(e.message, "err");
+    box.textContent = ""; say(friendlyError(e), "err");
   } finally {
     setLoading($("btnRun"), false);
   }
@@ -810,11 +823,11 @@ $("btnHist").onclick = async () => {
     const t = el("table", null, out);
     t.innerHTML = "<tr><th>Module</th><th>Target</th><th>Date</th></tr>";
     rows.forEach(r => { const tr = el("tr", null, t); el("td", r.module, tr); el("td", r.target, tr); el("td", new Date(r.created_at).toLocaleString(), tr); });
-  } catch (e) { say(e.message, "err"); }
+  } catch (e) { say(friendlyError(e), "err"); }
 };
 $("btnClear").onclick = async () => {
   try { await api("/api/history", "DELETE"); $("historyOut").textContent = "History cleared."; }
-  catch (e) { say(e.message, "err"); }
+  catch (e) { say(friendlyError(e), "err"); }
 };
 $("btnSend").onclick = async () => {
   const s = $("subject").value.trim(), m = $("body").value.trim();
@@ -823,7 +836,7 @@ $("btnSend").onclick = async () => {
     await api("/api/tickets", "POST", { subject: s, message: m });
     $("subject").value = $("body").value = "";
     say("Support ticket submitted.", "ok");
-  } catch (e) { say(e.message, "err"); }
+  } catch (e) { say(friendlyError(e), "err"); }
 };
 $("btnMine").onclick = async () => {
   try {
@@ -831,14 +844,14 @@ $("btnMine").onclick = async () => {
     const out = $("ticketsOut"); out.className = ""; out.textContent = "";
     if (!rows.length) return el("div", "No tickets found.", out, "empty-state");
     showGeneric(rows, out);
-  } catch (e) { say(e.message, "err"); }
+  } catch (e) { say(friendlyError(e), "err"); }
 };
 $("btnLoadAdmin").onclick = async () => {
   try {
     const d = await api("/api/admin");
     const out = $("adminOut"); out.className = ""; out.textContent = "";
     showGeneric(d, out);
-  } catch (e) { say(e.message, "err"); }
+  } catch (e) { say(friendlyError(e), "err"); }
 };
 
 /* Session Boot & Listener */
@@ -852,18 +865,39 @@ async function enterApp(session) {
     $("navAdmin").hidden = m.role !== "admin";
     checkHealth();
   } catch (e) {
-    say(e.message, "err");
+    say(friendlyError(e), "err");
   }
 }
 
-sb.auth.onAuthStateChange((_, s) => {
-  if (s) setTimeout(() => enterApp(s), 0);
+// Surface OAuth or recovery errors returned in URL fragment
+(() => {
+  const hash = location.hash || "";
+  if (hash.includes("error=")) {
+    const params = new URLSearchParams(hash.replace(/^#/, ""));
+    const desc = params.get("error_description") || params.get("error") || "Authentication redirect failed.";
+    if (/unsupported provider|provider is not enabled/i.test(desc)) {
+      say("Social provider is not enabled yet in Supabase Dashboard → Authentication → Providers. Please sign in with Email & Password or Email OTP.", "err");
+    } else {
+      say(decodeURIComponent(desc.replace(/\+/g, " ")), "err");
+    }
+    history.replaceState(null, "", location.pathname + location.search);
+  }
+})();
+
+sb.auth.onAuthStateChange((event, s) => {
+  if (event === "PASSWORD_RECOVERY" && s) {
+    resetViaRecoveryToken = true;
+    openResetPasswordScreen(s.user?.email || "", false);
+    say("Recovery link verified. Enter your new password below.", "ok");
+    return;
+  }
+  if (s && !resetViaRecoveryToken) setTimeout(() => enterApp(s), 0);
 });
 
 // Restore session automatically on page refresh
 (async () => {
   const { data } = await sb.auth.getSession();
-  if (data.session) await enterApp(data.session);
+  if (data.session && !resetViaRecoveryToken) await enterApp(data.session);
 })();
 </script>
 </body>
